@@ -1,0 +1,504 @@
+% !TEX root = ../main.tex
+\section{Building the Tests}\label{sec:static}
+
+In this section we prove \Cref{lem:cut}. We are given a graph with edge weights, and we want a family of vertex sets such that a fixed but unknown price vector is a cheap combination of their indicator vectors. We build a rooted tree whose leaves are the vertices, and we use the leaf sets below its nodes as tests. The tree comes with a rule that extends any prices on the leaves to all nodes. The result to prove is \Cref{lem:forest}, which bounds the expected cost of this extension.
+
+The construction is bottom-up and follows Li, Rao, and Wang~\cite{LRW2025}, Fleischmann, Li, and Li~\cite{FLL2026}, and Wice~\cite[Appendix~B]{Wice2026}. We start with the partition into single vertices. In each step we find a new partition such that the weight between different blocks drops by a factor of two. After logarithmically many steps only one block is left. The new partition does not have to be coarser than the old one, so the tree is formed from intersections of blocks.
+
+To find the next partition we repeatedly split vertex sets. Each split solves a rough flow problem and cuts along edges that the flow saturates. The flow also pairs up vertices. Each vertex carries the name of some vertex and copies the name of its partner. When all vertices in a set carry the same name, the prices in this set are close to the price of the named vertex on average. This idea is similar in spirit to the cut-matching game~\cite{KRV2009}, where the vertices mix probability mass along matchings.
+
+\subsection{Trees that represent prices}\label{sec:goal}
+
+\begin{definition}[Weighted graph and parameters]\label{def:treeparams}
+In this section $H$ is a connected undirected graph with vertex set $V$ of size $n\ge2$, without loops, possibly with parallel edges. Its edges have positive integral weights $w$ of total $W$. Let $\sigma$ be its size. Let $\kappa_0=\ceil{\log_2(2^{16}(\sigma+W))}$, and let $\kappa\ge\max(32,\kappa_0)$ be a power of two. Let
+\begin{equation*}
+ K=64\kappa,\qquad\Lambda=512m,\qquad\Gamma=K\Lambda,\qquad A=128\Gamma,\qquad Q_0=1024\kappa^2A,\qquad R=2Q_0,
+\end{equation*}
+where $m\in\{K,K^2\}$ will be the number of rounds. The choice $m=K$ gives $Q_0=2^{38}\kappa^4$ as in \Cref{def:kappa} and is used for the main theorem. The choice $m=K^2$ is used in \Cref{sec:all}. A statement that does not name $m$ holds for both choices. For both choices all these numbers are powers of two, and $\Lambda\le2^{3\kappa}$ and $\Lambda<Q_0\le2^{5\kappa}$.
+
+The \emph{variation} of prices $z$ on $V$ is $\abs z_H=\sum_{uv}w_{uv}\abs{z_u-z_v}$, where the sum is over the edges of $H$.
+\end{definition}
+
+\begin{definition}[Cut trees]\label{def:cuttree}
+A \emph{cut tree} of $H$ is a rooted tree $\mathcal T$ whose leaves are the vertices of $H$. For a node $x$ let $C_x$ be the set of leaves below it. The link between a nonroot node $x$ and its parent $x'$ has weight $w(\partial C_x)$, where the boundary is taken in $H$. For prices $\hat z$ on the nodes of $\mathcal T$ let $\abs{\hat z}_{\mathcal T}=\sum_xw(\partial C_x)\abs{\hat z_x-\hat z_{x'}}$, where the sum is over all nonroot nodes. An \emph{extension rule} for $\mathcal T$ is a linear map that sends every price vector $z$ on $V$ to prices on the nodes of $\mathcal T$ that agree with $z$ at the leaves.
+\end{definition}
+
+\begin{lemma}[Linear extension]\label{lem:forest}
+In the setting of \Cref{def:treeparams} with $m=K$, there is a randomized algorithm that computes a cut tree $\mathcal T$ of $H$ in which every node with children has at least two of them and in which every leaf has at most $\kappa_0$ nonroot nodes above it, including itself. For every outcome there is an extension rule $\mathcal E$ for $\mathcal T$ such that $\E\abs{\mathcal Ez}_{\mathcal T}\le Q_0\abs z_H$ for every fixed price vector $z$. The algorithm takes $O(\sigma\kappa^9)$ word operations on words of $\Omega(\kappa)$ bits and uses $O(\kappa^3)$ random bits.
+\end{lemma}
+
+The rest of this section proves \Cref{lem:forest}. The algorithm only outputs the tree. The extension rule is used only in the analysis. We first show how the lemma gives the tests.
+
+\begin{proof}[Proof of \Cref{lem:cut}, given \Cref{lem:forest}]
+Loops cross no test, and both sides of $M\pi=a\,\Bs^\top\chi$ are zero on them. So we drop loops. We treat every connected component separately. A component with one vertex needs no tests. For a component with at least two vertices use the integral weights $w_e=N^{20}a_e$, which are at most $N^{40}$. Its size and its total weight are at most $N$ and $N^{41}$. So $\kappa_0\le16+\log_2(N+N^{41})+1\le44h\le\kappa$, since $h\ge64$. We run the algorithm of \Cref{lem:forest} with this $\kappa$ on every component, and we use the same random bits for all components. The tests are the sets $C_x$ for all nonroot nodes $x$ of all trees.
+
+\emph{Size.} Every node with children has at least two of them. So a tree with $n'$ leaves has fewer than $2n'$ nonroot nodes, and every $C_x$ with $x$ nonroot is a nonempty proper subset of its component. Since the component is connected, $\partial C_x\ne\emptyset$, so $C_x$ is a test. Each vertex lies in at most $\kappa_0\le\kappa$ tests. The tests crossed by an edge are found by comparing the lists of tests of its two ends. The numbers $a(\partial C_x)$ are found by adding over these lists.
+
+\emph{Representation.} For prices $\chi$, let $\hat\chi$ be the prices that the extension rules assign to all nodes. They are linear in $\chi$. For a nonroot node $x$ with parent $x'$ let $V_x=2^{16}\up{a(\partial C_x)}$ and $\pi_x=V_x(\hat\chi_x-\hat\chi_{x'})$. For a vertex $v$, the sum of $\pi_x/V_x$ over all tests that contain $v$ telescopes along the path from the root to the leaf $v$. It equals $\chi_v$ minus the price of the root. So on every component $\sum_x(\pi_x/V_x)\ind{C_x}$ equals $\chi$ up to a constant. The constant does not change differences along edges. By \Cref{def:tests}, $M\pi=a\,\Bs^\top\chi$. The map from $\chi$ to $\pi$ is linear.
+
+\emph{Cost.} Now let $\chi$ be fixed before the random bits are drawn. We have $V_x\le2^{17}a(\partial C_x)=2^{17}N^{-20}w(\partial C_x)$. So $\norm\pi_1$ is at most $2^{17}N^{-20}$ times the sum of $\abs{\hat\chi}_{\mathcal T}$ over the trees. For each component the random bits are uniform, so \Cref{lem:forest} applies to it. By linearity of expectation,
+\begin{equation*}
+ \E\norm\pi_1\le2^{17}Q_0\sum_{e=uv}a_e\abs{\chi_u-\chi_v}=2^{17}Q_0\norm{a\,\Bs^\top\chi}_1 .
+\end{equation*}
+By Markov's inequality, $\norm\pi_1$ exceeds $\frac Q2\norm{a\,\Bs^\top\chi}_1$ with probability at most $2^{18}Q_0/Q\le2^{-12}/\kappa\le1/(1024\kappa)$, since $Q\ge2^{30}\kappa Q_0$. If $\norm{a\,\Bs^\top\chi}_1=0$, then the expectation is zero and $\pi=0$ with probability one.
+
+\emph{Time.} The sizes of the components add up to at most $\sigma$. So the bound follows from \Cref{lem:forest}. The lists have total length $O(\sigma\kappa)$.
+\end{proof}
+
+\subsection{Partitions and the forest of intersections}\label{sec:chain}
+
+\begin{definition}[Forest of a sequence of partitions]\label{def:chain}
+Let $\mathcal P_1,\ldots,\mathcal P_i$ be partitions of $V$, where $\mathcal P_1$ consists of single vertices. For $j\le i$, a \emph{group} at level $j$ is a nonempty intersection $B_j\cap B_{j+1}\cap\dots\cap B_i$ of blocks $B_{j'}\in\mathcal P_{j'}$. The \emph{forest} $\mathcal F_i$ has one node for every level $j\le i$ and every group at level $j$. The parent of a group at level $j<i$ is the group at level $j+1$ that contains it. So the groups at level $i$ are the blocks of $\mathcal P_i$. They are the roots of the forest and are called \emph{tops}. The groups at level $1$ are the single vertices. The link above a group $C$ has weight $w(\partial C)$. For prices $\hat z$ on the nodes of $\mathcal F_i$ let $\abs{\hat z}_{\mathcal F_i}$ be the sum over all links of the weight times the absolute price difference.
+
+An edge \emph{crosses} a partition if its ends are in different blocks. For $v\in V$ let $d_i(v)$ be the total weight of the edges at $v$ that cross $\mathcal P_i$.
+\end{definition}
+
+\begin{definition}[Suppression]\label{def:suppression}
+To \emph{suppress} a forest, repeat the following until every node with children has at least two of them. Take a node with only one child, remove it, and link its child to its parent if it has one.
+\end{definition}
+
+A node with only one child has the same leaf set as this child. So suppression keeps the family of leaf sets. In $\mathcal F_i$ the links above the two nodes have equal weight. So by the triangle inequality suppression does not increase the variation of any prices. After suppression, $\mathcal F_i$ has fewer than $2n$ nodes. When $\mathcal P_i$ has a single block, $\mathcal F_i$ is a rooted tree, and after suppression it is a cut tree of $H$.
+
+Two facts about $d_i$ are used often. Every group $C$ of $\mathcal F_i$ is contained in a top. So an edge that is counted in $d_i(v)$ for some $v\in C$ leaves the top and hence leaves $C$. So
+\begin{equation}\label{eq:degree}
+ d_i(C)\le w(\partial C)\qquad\text{for every group $C$ of }\mathcal F_i .
+\end{equation}
+Also, $d_i(V)$ is twice the weight between different blocks of $\mathcal P_i$. Since $H$ is connected, $d_i(V)=0$ holds exactly when $\mathcal P_i$ has one block.
+
+\Cref{alg:tree} is the main loop. One step of this loop is called a \emph{transition}. It consists of $m$ rounds and one last split. The rounds are grouped into \emph{stages} of $K$ rounds. For $m=K$ there is one stage. The rounds are defined in \Cref{def:round}, and \Cref{alg:stage} gives a stage.
+
+\begin{algorithm}[ht]
+\caption{Building a cut tree}\label{alg:tree}
+\KwIn{A graph $H$ with weights $w$ and parameters as in \Cref{def:treeparams}.}
+\KwOut{A cut tree of $H$.}
+let $\mathcal P_1$ be the partition of $V$ into single vertices, and $i\gets1$\;
+\While{$\mathcal P_i$ has more than one block}{
+ compute the degrees $d=d_i$ and the forest $\mathcal F_i$\;
+ start with one candidate, $V$\label{line:roundsbegin}\;
+ run $m$ rounds in stages of $K$ rounds by \Cref{alg:stage}. Each round splits every candidate into at most two\;
+ let $t(v)$ be the weight of edges at $v$ whose ends are in different candidates\label{line:roundsend}\;
+ split all candidates once more with factor $\tau=16$, left weights $16t$, and right weights $d$ (\Cref{lem:onesplit}), which divides $V$ into the low vertices $\Vlo$ and the high vertices $\Vhi$\label{line:lastsplit}\;
+ let $\mathcal P_{i+1}$ consist of the nonempty sets $T\cap\Vhi$ for all candidates $T$ and the nonempty sets $B\cap\Vlo$ for all $B\in\mathcal P_i$\label{line:newpartition}\;
+ $i\gets i+1$\;
+}
+\Return $\mathcal F_i$ after suppression\;
+\end{algorithm}
+
+\subsection{One split}\label{sec:onesplit}
+
+A split takes a partition of $V$ into \emph{candidates} and divides every candidate into a low part and a high part. Each vertex has a left weight, which is an amount of flow it can receive from a source, and a right weight, which is an amount it can send to a sink. We ask for a flow inside each candidate that sends little to the sink. Vertices that the source can still reach through unsaturated edges are low, and the others are high.
+
+To compute such a flow we need tests again. We use the forest that was built so far. Since the flow must stay inside a candidate, each candidate gets its own copy of the forest. The links of the copy also carry a small amount of flow. This lets us repair the error of the rough flow without solving another problem.
+
+\begin{definition}[Split network]\label{def:network}
+Let $\mathcal P_1,\ldots,\mathcal P_i$ and $\mathcal F_i$ be as in \Cref{def:chain} with $i\le\kappa$, and let $d=d_i$. Let a partition of $V$ into candidates be given, together with a \emph{factor} $\tau\in\{16,\Lambda\}$ and integral left and right weights $\nu^{\mathrm L}_v,\nu^{\mathrm R}_v\ge0$ for every $v\in V$. Let $\nu=\nu^{\mathrm L}+\nu^{\mathrm R}$, and assume $\nu\ge d$ and $\nu(V)\le34W$. The \emph{split network} is the following graph with capacities.
+\begin{enumerate}[label=(\roman*)]
+\item For every candidate $T$ take the vertices of $T$ and the edges $e$ of $H[T]$ with capacity $\tau w_e$.
+\item For every candidate $T$ take a copy of $\mathcal F_i$ restricted to $T$. Before suppression it has one node for every node of $\mathcal F_i$ whose group $C$ meets $T$, and the leaf set of this node is $C\cap T$. Then it is suppressed as in \Cref{def:suppression}. Its leaves are identified with the vertices of $T$. For a node of the copy with leaf set $C'$, let
+\begin{equation*}
+ L(C')=\tau\,w(\partial_{H[T]}C')+\nu(C'),
+\end{equation*}
+where the boundary is taken in $H[T]$. The link above this node has capacity $L(C')/R$.
+\item Add a \emph{hub} $o$. For every $v\in V$ with $\nu^{\mathrm L}_v>0$ add a \emph{left spoke} between $o$ and $v$ of capacity $\nu^{\mathrm L}_v$. For every $v$ with $\nu^{\mathrm R}_v>0$ add a \emph{right spoke} between $o$ and $v$ of capacity $\nu^{\mathrm R}_v$.
+\end{enumerate}
+Edges and links of capacity zero are omitted. The \emph{nodes} of the network are all its vertices except the hub.
+\end{definition}
+
+\begin{lemma}[One split]\label{lem:onesplit}
+For every split network one can compute, in $O(\sigma\kappa^3Q_0)$ word operations on words of $\Omega(\kappa)$ bits, a flow $f$ and a partition of the nodes into \emph{low} and \emph{high} nodes with the following properties.
+\begin{enumerate}[label=(\alph*)]
+\item At every node the inflow equals the outflow. The amount on every edge, link, and spoke is at most $5/4$ times its capacity.
+\item For every high vertex $v$ with a left spoke, at least $\frac34\nu^{\mathrm L}_v$ flows from $o$ to $v$ on this spoke. For every low vertex $v$ with a right spoke, at least $\frac34\nu^{\mathrm R}_v$ flows from $v$ to $o$ on this spoke.
+\item On every edge or link between a low node $x$ and a high node $x'$, at least $3/4$ of its capacity flows from $x$ to $x'$.
+\end{enumerate}
+All amounts are multiples of $2^{-64\kappa}/R$.
+\end{lemma}
+
+\begin{proof}
+We multiply all capacities by $R$. Then they are positive integers, and we call them $u_e$. Orient the spokes away from the hub and all other edges and links arbitrarily, and let $\Bs$ be the incidence matrix of the network. An amount is a signed number with magnitude at most $u_e$, where negative numbers mean flow against the orientation.
+
+\emph{Tests.} For every node $x$ of a copy let $C^+$ be the set of all nodes in its subtree, and let $C$ be its leaf set. The edges, spokes, and links that cross $C^+$ have total capacity at most $R\,L(C)+L(C)=(R+1)L(C)$. The first term counts the edges of $H[T]$ that leave $C$ and the spokes at $C$. The second counts the link above $x$, if there is one. We use the sets $C^+$ with nonzero boundary as tests, as in \Cref{def:tests}, with $a_e=\up{2u_e}$. Let $M$ be the test matrix. Its normalizers satisfy $V_C\le2^{17}\cdot4(R+1)L(C)=2^{19}(R+1)L(C)$.
+
+\emph{The box problem.} We apply \Cref{lem:box} with $\ell=\kappa$, with
+\begin{equation*}
+ I=\prod_e\Bigl[-\frac{u_e}{a_e},\frac{u_e}{a_e}\Bigr]\subseteq\Bigl[-\frac12,\frac12\Bigr]^{D},\qquad\theta=\frac1{2^{59}\kappa Q_0},
+\end{equation*}
+and with cost $a_e$ on every right spoke and cost zero elsewhere. Here $D$ is $2n$ plus the total number of vertices, edges, links, and spokes of the network, and we add zero rows with interval $\{0\}$ to reach $D$ rows. We check the hypotheses. The copies have fewer than $2n$ nodes in total, so there are at most $2n\le D$ tests, and $D\le8\sigma\le2^\kappa$. An edge of $H[T]$ crosses $C^+$ only if one of its ends is in $C$. Each vertex is in at most one group per level, and there are at most $\kappa$ levels by \Cref{def:network}. So such an edge has at most $2\kappa$ nonzero entries, and a spoke has at most $\kappa$. The link above a node crosses only the test of this node. The number $\theta$ is a power of two and lies in $[2^{-6\kappa},1/16]$ because $\kappa\ge32$ and $\kappa Q_0\le2^{52}\kappa^6$. Finally, $\tau\le2^{3\kappa}$, $R\le2^{5\kappa+1}$, and all weights are at most $34W\le2^{\kappa}$. So $u_e\le2^{10\kappa}$, the endpoints of $I$ are multiples of $2^{-64\kappa}$, and the costs are at most $4R\nu^{\mathrm R}_v\le2^{8\kappa}$.
+
+Let $\bar y$ be the result, and let $f^\circ_e=a_e\bar y_e$. Then $\abs{f^\circ_e}\le u_e$. The entry of $M^\top\bar y$ at a test is $(\Bs f^\circ)(C^+)/V_C$. So by \Cref{lem:box},
+\begin{equation}\label{eq:testerror}
+ \abs{(\Bs f^\circ)(C^+)}\le2\kappa\theta V_C\le2^{-39}\,\frac{R+1}{Q_0}\,L(C)\le\frac{L(C)}{128} .
+\end{equation}
+For a set $C^+$ with zero boundary the left side is zero, so the bound also holds.
+
+\emph{Low and high nodes.} We say that an edge, link, or spoke is \emph{open} in one of its two directions if the amount in this direction can grow by $1/8$ within the capacity. A node is low if it can be reached from the hub by one open left spoke, followed by any number of open edges and links. All other nodes are high. We claim that no low vertex $v$ has a right spoke that is open from $v$ to $o$. Suppose there is one. Take a simple path that shows that some such $v$ is low. Together with the right spoke at $v$ it forms a cycle through the hub in which all directions are open. The path may consist of only the left spoke at $v$, and then the cycle consists of the two spokes at $v$. Let $\xi$ be the vector that is $1$ or $-1$ on the cycle, according to the orientation, and zero elsewhere. Then $\Bs\xi=0$, and the point $z=\bar y+\xi/(8a)$ lies in $I$. So $M^\top z=M^\top\bar y$. The only right spoke on the cycle is used against its orientation. So the cost of $z$ is smaller than the cost of $\bar y$ by $1/8$. This contradicts \Cref{lem:box}.
+
+Therefore the following amounts exceed $u_e-\frac18$: the flow from $o$ to $v$ on the left spoke of a high vertex $v$, the flow from $v$ to $o$ on the right spoke of a low vertex $v$, and the flow from a low node to a high node on an edge or link. In the first and the third case this holds because otherwise the high node would be low.
+
+\emph{Repair.} The amounts $f^\circ$ do not satisfy conservation exactly. We call $(\Bs f^\circ)(C^+)$ the \emph{excess} of the set $C^+$. We correct them in two steps. For a vertex $v$ in a candidate $T$ let $d_T(v)$ be the weight of the edges of $H[T]$ from $v$ to other tops. Then $d_T(v)\le d(v)\le\nu_v$. For a top with leaf set $C$ in the copy of $T$, the numbers $\tau d_T(v)+\nu_v$ sum to $L(C)$ over $C$. For any node with leaf set $C$ they sum to at most $L(C)$, because an edge that leaves the top also leaves $C$.
+
+In the first step we treat each top separately. Let $C$ be its leaf set. We send the excess of $C^+$ from vertices of $C$ to the hub, with at most $(\tau d_T(v)+\nu_v)/128$ in magnitude at each vertex $v$. By \eqref{eq:testerror} this is possible, since these bounds add up to $L(C)/128$ over $C$, and a greedy choice works. If $\nu_v=0$, then $d_T(v)=0$ and $v$ sends nothing. Otherwise $v$ uses the larger one of its at most two spokes. Its weight is at least $\nu_v/2$, so its capacity is at least $R\nu_v/2$. The change is at most $(\tau+1)\nu_v/128\le R\nu_v/128$, which is at most $1/64$ of this capacity. Now the set $C^+$ of every top has excess zero, and the excess of every other set $C^+$ is at most $L(C)/128+L(C)/128=L(C)/64$ in magnitude, since the bounds of the vertices in $C$ add up to at most $L(C)/128$.
+
+In the second step we send, for every node that is not a top, the excess of its set $C^+$ along the link above it. Then the net inflow at a node $x$ becomes its old value, plus the excesses of the sets of its children, minus the excess of its own set. This is zero, because the set of $x$ consists of $x$ and the sets of its children. The change on each link is at most $L(C)/64$, which is $1/64$ of its capacity. If the link was omitted because $L(C)=0$, then no change is needed.
+
+After the repair every magnitude is at most $(1+\frac1{64})u_e\le\frac54u_e$. The amounts listed above are at least $u_e-\frac18-\frac{u_e}{64}\ge\frac34u_e$, since $u_e\ge1$. Dividing all amounts by $R$ gives the flow $f$ with properties (a), (b), and (c).
+
+\emph{Precision and time.} The entries of $\bar y$ are multiples of $2^{-64\kappa}$ and $a_e\ge2$. The repair adds and subtracts such numbers and multiples of $2^{-7}$. This gives the last claim. By \Cref{lem:box} the time is $O(D\kappa^2/\theta)=O(\sigma\kappa^3Q_0)$. The search and the repair take linear time in the size of the network. To build the network, sort the vertices by their candidate and their block numbers with one pass of bucket sort for each number. This takes $O(n\kappa)$ time and gives for every vertex the list of the at most $\kappa$ nodes above it. Comparing the lists of the two ends of every edge of $H[T]$, and reading the list of every vertex for its spokes, gives all nonzero entries of $M$, all numbers $L(C)$, and all normalizers in $O(\sigma\kappa)$ time.
+\end{proof}
+
+We now turn the flow into inequalities about prices.
+
+\begin{definition}[Variation in a split network]\label{def:networkvariation}
+Consider a split network with low and high nodes as in \Cref{lem:onesplit}. Let $\Vlo$ and $\Vhi$ be the sets of low and high vertices of $H$. Let $E_{\mathrm{cut}}$ be the set of edges $e$ of $H$ that have one low end $\mathrm{lo}(e)$ and one high end $\mathrm{hi}(e)$ in the same candidate. These are the edges that the split separates. For prices $\zeta$ on the nodes let
+\begin{equation*}
+ \mathcal G(\zeta)=\sum_{e=xx'}(\text{capacity of }e)\,\abs{\zeta_x-\zeta_{x'}},
+\end{equation*}
+where the sum is over all edges and links but not over the spokes. Let $\mathcal G_{\mathrm{hi}}(\zeta)$ and $\mathcal G_{\mathrm{lo}}(\zeta)$ be the parts of this sum for edges and links with two high ends and with two low ends.
+\end{definition}
+
+\begin{lemma}\label{lem:balance}
+Let $f$ be a flow as in \Cref{lem:onesplit}, and let $\zeta\ge0$ be prices on the nodes. Then
+\begin{align*}
+ \frac34\Bigl(\sum_{v\in\Vhi}\nu^{\mathrm L}_v\zeta_v+\sum_{e\in E_{\mathrm{cut}}}\tau w_e\zeta_{\mathrm{hi}(e)}\Bigr)&\le\frac54\Bigl(\sum_{v\in\Vhi}\nu^{\mathrm R}_v\zeta_v+\mathcal G_{\mathrm{hi}}(\zeta)\Bigr),\\
+ \frac34\Bigl(\sum_{v\in\Vlo}\nu^{\mathrm R}_v\zeta_v+\sum_{e\in E_{\mathrm{cut}}}\tau w_e\zeta_{\mathrm{lo}(e)}\Bigr)&\le\frac54\Bigl(\sum_{v\in\Vlo}\nu^{\mathrm L}_v\zeta_v+\mathcal G_{\mathrm{lo}}(\zeta)\Bigr).
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+For the first inequality, multiply the net inflow of every high node, which is zero, by its price, and add. We look at the contribution of each part of the network. Left spokes bring at least $\frac34\nu^{\mathrm L}_v$ into a high vertex $v$. Edges of $E_{\mathrm{cut}}$ and links between low and high nodes bring at least $3/4$ of their capacity into their high end. These contributions are nonnegative, and we drop the links. A right spoke takes at most $\frac54\nu^{\mathrm R}_v$ out of $v$. An edge or link between two high nodes $x,x'$ contributes its amount times the price difference, which is at least $-\frac54$ times its capacity times $\abs{\zeta_x-\zeta_{x'}}$. Since the total is zero, the first inequality follows.
+
+For the second inequality, do the same with the low nodes and the net outflow. Right spokes take at least $\frac34\nu^{\mathrm R}_v$ out of a low vertex $v$, edges of $E_{\mathrm{cut}}$ take at least $3/4$ of their capacity out of their low end, and left spokes bring in at most $\frac54\nu^{\mathrm L}_v$.
+\end{proof}
+
+\subsection{The degrees made by the rounds}\label{sec:rounds}
+
+We first bound how much weight the rounds cut. \Cref{sec:names} says how the sides in the next definition are chosen. The bounds in this subsection hold for every choice.
+
+\begin{definition}[Rounds]\label{def:round}
+Let $\mathcal P_i$, $\mathcal F_i$, and $d=d_i$ be as in \Cref{def:chain} with $i\le\kappa$. In a \emph{round}, every vertex $v$ with $d(v)>0$ is assigned to the left side or to the right side. All current candidates are split by \Cref{lem:onesplit} with the factor $\tau=\Lambda$, where the weight $d(v)$ is put on the side of $v$ and the other weight of $v$ is zero. So $\nu=d$. The nonempty sets among $T\cap\Vlo$ and $T\cap\Vhi$ are the \emph{children} of the candidate $T$. The children are the candidates for the next round.
+\end{definition}
+
+\begin{definition}[Prices on copies]\label{def:copyprices}
+Let $\hat z$ be prices on the nodes of $\mathcal F_i$, and let $z$ be their values on $V$. In a split network (\Cref{def:network}), every node of a copy that remains after suppression comes from one node of $\mathcal F_i$, and it gets the price of this node. We write $\mathcal G(\hat z)$ for the variation of these prices in the network. Let
+\begin{equation*}
+ p(\hat z)=\abs z_H+\frac{\abs{\hat z}_{\mathcal F_i}}{Q_0}\qquad\text{and}\qquad p_\Lambda(\hat z)=\abs z_H+\frac{\Lambda\abs{\hat z}_{\mathcal F_i}}{Q_0} .
+\end{equation*}
+\end{definition}
+
+\begin{lemma}\label{lem:copyround}
+In a round (\Cref{def:round}), $\mathcal G(\hat z)\le\Lambda\,p(\hat z)$ for all prices $\hat z$ on the nodes of $\mathcal F_i$.
+\end{lemma}
+
+\begin{proof}
+The edges of $H$ contribute at most $\Lambda\abs z_H$. Consider the link above a group $C$ in $\mathcal F_i$. The capacities of its copies, before the division by $R$, sum to
+\begin{equation*}
+ \sum_TL(C\cap T)=\Lambda\sum_Tw(\partial_{H[T]}(C\cap T))+d(C)\le(\Lambda+1)w(\partial C)\le2\Lambda w(\partial C) .
+\end{equation*}
+The first inequality holds because an edge of $H[T]$ that leaves $C\cap T$ is an edge of $\partial C$, and by \eqref{eq:degree}. After the division by $R=2Q_0$, the copies have total capacity at most $\Lambda w(\partial C)/Q_0$. Suppression in a copy joins links with the same leaf set, hence with the same capacity, so it does not increase the variation. Summing over all links gives $\Lambda\abs{\hat z}_{\mathcal F_i}/Q_0$.
+\end{proof}
+
+\begin{lemma}\label{lem:rounddegree}
+Let $m'$ rounds (\Cref{def:round}) be made, starting from the single candidate $V$, and let $t(v)$ be the weight of the edges at $v$ whose ends are in different candidates afterwards. Then $t(V)\le2m'd(V)/\Lambda$, and $t(C)\le5m'w(\partial C)$ for every group $C$ of $\mathcal F_i$.
+\end{lemma}
+
+\begin{proof}
+Let $t'(v)$ be the weight of the edges at $v$ that are separated in one fixed round. Add the two inequalities of \Cref{lem:balance}, drop the first sums on the left, and use $\nu=d$. For all prices $\zeta\ge0$ on the nodes of the network this gives
+\begin{equation*}
+ \frac34\Lambda\sum_vt'(v)\zeta_v\le\frac54\Bigl(\sum_vd(v)\zeta_v+\mathcal G(\zeta)\Bigr) .
+\end{equation*}
+First let all prices be one. Then $\mathcal G(\zeta)=0$, and $t'(V)\le\frac5{3\Lambda}d(V)\le\frac2\Lambda d(V)$.
+
+Now let $C$ be a group of $\mathcal F_i$. Let $\hat z$ be one on the subtree of $C$ in $\mathcal F_i$ and zero elsewhere. On $V$ this is $\ind C$, so $\abs z_H=w(\partial C)$. In the forest, only the link above $C$ has a price difference, so $\abs{\hat z}_{\mathcal F_i}\le w(\partial C)$ and $p(\hat z)\le2w(\partial C)$. With \Cref{lem:copyround} and \eqref{eq:degree},
+\begin{equation*}
+ t'(C)\le\frac5{3\Lambda}\bigl(d(C)+2\Lambda w(\partial C)\bigr)\le5w(\partial C) .
+\end{equation*}
+An edge that is separated stays separated, since candidates are only refined. So $t$ is the sum of $t'$ over the $m'$ rounds, and both claims follow.
+\end{proof}
+
+\subsection{Pairing the vertices}\label{sec:pairing}
+
+The flow of a round connects vertices that act as sources with vertices that act as sinks. We turn it into a table that tells every vertex from whom it may copy.
+
+\begin{definition}[Marked vertices]\label{def:marked}
+For the degrees $d=d_i$ let $V_+=\{v\in V:d(v)>0\}$ and $\bar d_v=\up{d(v)}$. After a round, a vertex $v\in V_+$ is \emph{marked} if it is high and was on the right side, or if it is low and was on the left side.
+\end{definition}
+
+\begin{lemma}[Pairing]\label{lem:pairing}
+From the flow of a round (\Cref{def:round}) one can compute a symmetric matrix $J\ge0$ on $V_+$ with the following properties.
+\begin{enumerate}[label=(\alph*)]
+\item If $J_{vv'}>0$, then $v$ and $v'$ lie in the same child.
+\item The row and the column of every $v\in V_+$ sum to $\bar d_v$.
+\item For every $v\in V_+$, the entries $J_{vv'}$ with $v'$ marked sum to at least $\bar d_v/8$.
+\item For all prices $\hat z$ on the nodes of $\mathcal F_i$, with values $z$ on $V$ and with $p(\hat z)$ from \Cref{def:copyprices}, we have $\sum_{v,v'}J_{vv'}\abs{z_v-z_{v'}}\le2\Lambda\,p(\hat z)$.
+\end{enumerate}
+All entries of $J$ are multiples of $2^{-64\kappa}/(2R)$, and $O(\sigma)$ of them are nonzero. The computation takes $O(\sigma\kappa)$ steps, where a step changes a constant number of list entries.
+\end{lemma}
+
+\begin{proof}
+\emph{Pairs.} Each $v\in V_+$ has exactly one spoke in a round. We cut the hub into separate \emph{terminals}, one for each spoke. A terminal is a source or a sink according to the direction of the flow on its spoke. We keep a list of records $(x,x',\alpha)$, each meaning that an amount $\alpha>0$ goes from $x$ to $x'$. At the start there is one record for every edge, link, and spoke with a positive amount in the direction of the flow. We then eliminate the nodes one by one. To eliminate a node $x$, take an incoming record $(x_1,x,\alpha_1)$ and an outgoing record $(x,x_2,\alpha_2)$, subtract $\alpha=\min(\alpha_1,\alpha_2)$ from both, remove those that become zero, and add a record $(x_1,x_2,\alpha)$, unless $x_1=x_2$. Repeat this until $x$ has no records. This ends with no record left at $x$, because inflow equals outflow at $x$ and every step keeps this balance at all nodes.
+
+Every record stands for a walk in the network along the direction of the flow, and at all times the total amount of all walks through an edge or link is at most the amount of $f$ on it. At the end all records go from sources to sinks. Records are only discarded when $x_1=x_2$. This never happens at a terminal, because a terminal has only outgoing or only incoming records. So the records at the terminal of $v$ add up to the amount on the spoke of $v$, which is at most $\frac54d(v)$. Let $J'_{vv'}$ be the total amount of the records from the terminal of $v$ to the terminal of $v'$, if $v$ and $v'$ lie in the same child, and zero otherwise.
+
+\emph{Unmarked vertices.} The network without the hub has no connection between different candidates, so each walk stays in one candidate. By \Cref{lem:onesplit}(c), flow between low and high nodes goes from low to high. So no walk goes from a high to a low node. Let $v$ be a high vertex on the left side. By \Cref{lem:onesplit}(b) its terminal is a source of at least $\frac34d(v)$. Its walks stay among high nodes, so they end at sinks of high vertices of the same candidate. Such a vertex is on the right side, because by \Cref{lem:onesplit}(b) all high vertices on the left side are sources. So all partners of $v$ are marked and in the same child. In the same way, a low vertex on the right side is a sink of at least $\frac34d(v)$, and all its partners are low vertices on the left side. Hence for every unmarked $v$, the entries $J'_{vv'}$ and $J'_{v'v}$ with $v'$ marked sum to at least $\frac34d(v)$.
+
+\emph{The matrix.} Let $J$ be $\frac12(J'+J'^\top)$ plus a diagonal matrix that makes the row of every $v$ sum to $\bar d_v$. The terminal of $v$ is a source or a sink, but not both. So the row or the column of $v$ in $J'$ is zero, and the other one sums to at most $\frac54d(v)$. Hence the row of $v$ in $\frac12(J'+J'^\top)$ sums to at most $\frac58d(v)\le\bar d_v$, and the diagonal is nonnegative. This gives (a) and (b). By \Cref{lem:onesplit} the amounts of $f$ are multiples of $2^{-64\kappa}/R$, and the elimination only subtracts amounts. So the entries of $J$ are multiples of half this number. For (c), if $v$ is unmarked, the sum is at least $\frac38d(v)\ge\frac3{16}\bar d_v$, since $\bar d_v<2d(v)$. If $v$ is marked, the diagonal entry alone is at least $\bar d_v-\frac58d(v)\ge\frac38\bar d_v$. For (d), the diagonal does not contribute. By the triangle inequality along every walk and \Cref{lem:onesplit}(a), the sum is at most $\frac54\mathcal G(\hat z)$, which is at most $\frac54\Lambda p(\hat z)$ by \Cref{lem:copyround}.
+
+\emph{Time.} The initial number of records is $M_0=O(\sigma)$. Each pairing removes at least one record and adds at most one. So the number of records never grows, and eliminating a node with $g$ records takes at most $g$ pairings. We choose the order as follows. Suppose $j$ nodes with records are left. Until this number drops to $j/2$, there is always a node with at most $4M_0/j$ records, because every record has two ends. We keep a list of all nodes with at most this many records and update it with every change. So halving the number of nodes costs $O(M_0)$ steps. After $O(\log M_0)=O(\kappa)$ halvings all nodes are eliminated. Finally we sort the remaining $O(\sigma)$ records by their two ends and add up those with the same ends, in $O(\sigma\kappa)$ steps. This gives $J'$ and then $J$.
+\end{proof}
+
+\subsection{Copying names}\label{sec:names}
+
+We now fix how sides are chosen. Every vertex has a name. The rounds go through the bits of the names. The current bit of the name of a vertex decides its side. After the split, each vertex copies the name of a random partner. By \Cref{lem:pairing}(c), all vertices choose marked partners with probability at least $1/8$, if they use a common random number. In that case all names in a child agree on the current bit.
+
+\begin{algorithm}[ht]
+\caption{One stage of $K$ rounds}\label{alg:stage}
+\KwIn{The current candidates, the degrees $d$, and the forest $\mathcal F_i$.}
+\KwOut{Refined candidates.}
+give all $v\in V_+$ distinct names of $\kappa$ bits, and let the current bit be the first one\;
+\For{$K$ rounds}{
+ put $v\in V_+$ on the left side if the current bit of its name is $0$, and on the right side if it is $1$\;
+ split all candidates with factor $\Lambda$ and weight $d(v)$ on the side of $v$ (\Cref{lem:onesplit})\;
+ compute the matrix $J$ of \Cref{lem:pairing}\;
+ draw a uniform multiple $\omega$ of $2^{-128\kappa}$ in $[0,1)$\;
+ \For{all $v\in V_+$ simultaneously}{
+  choose $v'$ with probability $J_{vv'}/\bar d_v$: order the entries of row $v$ with marked $v'$ first, and take the first one at which the partial sum of $J_{vv'}/\bar d_v$ exceeds $\omega$\;
+  replace the name of $v$ by the old name of $v'$\;
+ }
+ replace the candidates by their children\;
+ \lIf{$\omega<1/8$ and the current bit is not the last one}{move to the next bit}
+}
+\end{algorithm}
+
+There are enough names since $n\le2^\kappa$. By \Cref{lem:pairing} the entries of $J$ are multiples of $2^{-64\kappa}/(2R)$, and $\bar d_v\le2^\kappa$ and $R\le2^{5\kappa+1}$ are powers of two. So all partial sums are multiples of $2^{-128\kappa}$, and the choice of $v'$ has exactly the stated probabilities.
+
+\begin{definition}[Distance to constants]\label{def:distance}
+For prices $z$ on $V$ and the candidates at some time during the transition from $\mathcal P_i$, let $\mu(z)$ be the minimum of $\sum_vd_i(v)\abs{z_v-c_v}$ over all vectors $c$ that are constant on every candidate.
+\end{definition}
+
+\begin{lemma}[One stage]\label{lem:stage}
+Consider one stage (\Cref{alg:stage}) in the transition from $\mathcal P_i$ of \Cref{alg:tree}, with $p(\hat z)$ as in \Cref{def:copyprices}. Let $\hat z$ be prices on the nodes of $\mathcal F_i$ that are fixed before the random numbers of the stage are drawn, and let $z$ be their values on $V$. After the stage, $\E\mu(z)\le2\Gamma\,p(\hat z)+\abs z_H$.
+\end{lemma}
+
+\begin{proof}
+\emph{Distance to the named vertex.} Every name is the original name of some vertex. For $v\in V_+$ let $\phi_j(v)$ be the vertex whose name $v$ carries after $j$ rounds, and let $\Delta_j=\sum_{v\in V_+}\bar d_v\abs{z_v-z_{\phi_j(v)}}$. So $\Delta_0=0$. If $v$ chooses $v'$ in round $j$, then $\phi_j(v)=\phi_{j-1}(v')$ and $\abs{z_v-z_{\phi_j(v)}}\le\abs{z_v-z_{v'}}+\abs{z_{v'}-z_{\phi_{j-1}(v')}}$. Taking the expectation over $\omega$, conditioned on the earlier rounds,
+\begin{equation*}
+ \E[\Delta_j]\le\sum_{v,v'}J_{vv'}\abs{z_v-z_{v'}}+\sum_{v'}\bar d_{v'}\abs{z_{v'}-z_{\phi_{j-1}(v')}}\le2\Lambda p(\hat z)+\Delta_{j-1} .
+\end{equation*}
+Here we used that the columns of $J$ sum to $\bar d_{v'}$, and \Cref{lem:pairing}(d). So $\E\Delta_K\le2K\Lambda p(\hat z)=2\Gamma p(\hat z)$.
+
+\emph{Agreement.} Suppose $\omega<1/8$ in some round. By \Cref{lem:pairing}(c) and the order of the entries, every $v\in V_+$ chooses a marked partner in its own child. In a high child the marked vertices were on the right side, so all names in this child now have current bit $1$. In a low child they all have current bit $0$. Later rounds copy names only inside candidates, so the names in a candidate keep agreeing on this bit. If $\omega<1/8$ in at least $\kappa$ rounds, then the names in each candidate agree on all $\kappa$ bits, so they are equal. In this case let $c_v=z_{\phi_K(v)}$ on every candidate that meets $V_+$. This is constant on candidates, so $\mu(z)\le\sum_vd(v)\abs{z_v-z_{\phi_K(v)}}\le\Delta_K$.
+
+\emph{Failure.} The events $\omega<1/8$ are independent with probability exactly $1/8$. Let $\Omega$ be the number of rounds in which they happen. Then
+\begin{equation*}
+ \Pr[\Omega<\kappa]\le2^\kappa\E2^{-\Omega}=2^\kappa\Bigl(\frac{15}{16}\Bigr)^{64\kappa}\le2^{-4\kappa} .
+\end{equation*}
+In this case we use a constant vector $c$ whose value is the price of one vertex. The graph $H$ is connected and its weights are at least one, so all prices differ by at most $\abs z_H$. Hence $\mu(z)\le d(V)\abs z_H\le2W\abs z_H$. Since $2W\cdot2^{-4\kappa}\le1$, the claim follows by adding the two cases.
+\end{proof}
+
+\subsection{The last split}\label{sec:lastsplit}
+
+After the rounds, the prices inside each candidate are close to a common value on average. But the candidates may cut too many edges at some vertices. The last split repairs this. It moves vertices whose crossing degree $t$ is too large into the low part, and there we keep the old partition. We analyze lines~\ref{line:lastsplit} and~\ref{line:newpartition} of \Cref{alg:tree}. The left weights are $16t$, the right weights are $d=d_i$, and $\tau=16$. The hypotheses of \Cref{def:network} hold because $t(V)\le2W$ and $d(V)\le2W$.
+
+\begin{lemma}\label{lem:copylast}
+In the last split of a transition of \Cref{alg:tree}, which follows $m$ rounds that start from the single candidate $V$, we have $\mathcal G(\hat z)\le16\,p_\Lambda(\hat z)$ for all prices $\hat z$ on the nodes of $\mathcal F_i$.
+\end{lemma}
+
+\begin{proof}
+The edges of $H$ contribute at most $16\abs z_H$. Consider the link above a group $C$ in $\mathcal F_i$. An edge of $H[T]$ that leaves $C\cap T$ is an edge of $\partial C$. So the capacities of the copies of this link, before the division by $R$, sum to at most
+\begin{equation*}
+ 16w(\partial C)+16t(C)+d(C)\le(17+80m)w(\partial C)\le2\Lambda w(\partial C) .
+\end{equation*}
+Here we used \Cref{lem:rounddegree} with $m'=m$, \eqref{eq:degree}, and $\Lambda=512m$. After the division by $R=2Q_0$, the copies have total capacity at most $\Lambda w(\partial C)/Q_0$. Suppression in a copy joins links of the same capacity, so it does not increase the variation. Hence the links contribute at most $\Lambda\abs{\hat z}_{\mathcal F_i}/Q_0$.
+\end{proof}
+
+\begin{lemma}\label{lem:laststep}
+Consider the last split of the transition from $\mathcal P_i$ to $\mathcal P_{i+1}$ in \Cref{alg:tree}.
+\begin{enumerate}[label=(\alph*)]
+\item Let $\zeta\ge0$ be prices on the nodes of the split network. Then
+\begin{equation*}
+ \sum_{v\in\Vhi}d_{i+1}(v)\zeta_v\le\frac18\sum_{v\in\Vhi}d_i(v)\zeta_v+\frac3{16}\,\mathcal G(\zeta) .
+\end{equation*}
+\item We have $d_{i+1}(V)\le\frac12d_i(V)$. So \Cref{alg:tree} makes fewer than $\kappa_0$ transitions.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part (a), let $v$ be a high vertex, and let $vv'$ be an edge that crosses $\mathcal P_{i+1}$. If $v$ and $v'$ are in different candidates, the edge is counted in $t(v)$. If they are in the same candidate $T$, then $v'$ is not high, since otherwise both would be in the block $T\cap\Vhi$. So the edge is in $E_{\mathrm{cut}}$. Hence the left side of the first inequality in \Cref{lem:balance} is at least $\frac34\cdot16\sum_{v\in\Vhi}d_{i+1}(v)\zeta_v$. The right side is at most $\frac54(\sum_{v\in\Vhi}d_i(v)\zeta_v+\mathcal G(\zeta))$. Dividing by $12$ gives the coefficients $\frac5{48}\le\frac18$ and $\frac5{48}\le\frac3{16}$.
+
+For part (b), use all prices equal to one, so that $\mathcal G(\zeta)=0$. Part (a) gives $d_{i+1}(\Vhi)\le\frac18d_i(V)$. The second inequality of \Cref{lem:balance} gives $\frac34d_i(\Vlo)\le\frac54\cdot16\,t(\Vlo)$, so $d_i(\Vlo)\le27\,t(V)$. By \Cref{lem:rounddegree}, $t(V)\le2md_i(V)/\Lambda\le d_i(V)/128$. An edge that crosses $\mathcal P_{i+1}$ and has two low ends also crosses $\mathcal P_i$. An edge that crosses $\mathcal P_{i+1}$ and has a high end is counted at most twice in $d_{i+1}(V)$ and at least once in $d_{i+1}(\Vhi)$. So
+\begin{equation*}
+ d_{i+1}(V)\le d_i(\Vlo)+2d_{i+1}(\Vhi)\le\Bigl(\frac{27}{128}+\frac28\Bigr)d_i(V)<\frac12d_i(V) .
+\end{equation*}
+We have $d_1(V)=2W$, and $d_i(V)$ is an integer. If transition $i$ is made, then $1\le d_i(V)\le2W/2^{i-1}$, so $i\le2+\log_2W<\kappa_0$.
+\end{proof}
+
+\Cref{def:network} asks for at most $\kappa$ partitions. This holds in every transition of \Cref{alg:tree}. Indeed, the bound $i<\kappa_0\le\kappa$ for transition $i$ follows from \Cref{lem:laststep}(b) for the earlier transitions, whose networks satisfy the definition by induction.
+
+The next lemma measures how the degrees grow when we pass to the new partition, in a way that will telescope.
+
+\begin{definition}[New degrees]\label{def:newdegree}
+For the transition from $\mathcal P_i$ to $\mathcal P_{i+1}$ and $v\in V$, let $\dnew_i(v)$ be the total weight of the edges at $v$ that cross $\mathcal P_{i+1}$ but not $\mathcal P_i$.
+\end{definition}
+
+\begin{lemma}\label{lem:growth}
+Consider the transition from $\mathcal P_i$ to $\mathcal P_{i+1}$ in \Cref{alg:tree}. For all prices $\hat z\ge0$ on the nodes of $\mathcal F_i$, with values $z$ on $V$,
+\begin{equation*}
+ (\dnew_i+d_{i+1}-d_i)^\top z\le14\,p_\Lambda(\hat z) .
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+Let $\zhi$ be equal to $z$ on $\Vhi$ and zero on $\Vlo$. Consider the edges that cross $\mathcal P_{i+1}$ and have a high end. If $v$ is a high end of such an edge and $v'$ is the other end, then $z_{v'}\le z_v+\abs{z_v-z_{v'}}$. So the sum of $w_{vv'}(z_v+z_{v'})$ over these edges is at most $2d_{i+1}^\top\zhi+\abs z_H$.
+
+Every edge that is counted in $\dnew_i$ has a high end, because an edge with two low ends that crosses $\mathcal P_{i+1}$ also crosses $\mathcal P_i$. So $(\dnew_i)^\top z\le2d_{i+1}^\top\zhi+\abs z_H$. An edge that is counted in $d_{i+1}$ either has a high end, or it has two low ends and crosses $\mathcal P_i$. So $d_{i+1}^\top z\le d_i^\top(z-\zhi)+2d_{i+1}^\top\zhi+\abs z_H$. Adding both bounds and subtracting $d_i^\top z$ gives
+\begin{equation*}
+ (\dnew_i+d_{i+1}-d_i)^\top z\le4d_{i+1}^\top\zhi+2\abs z_H-d_i^\top\zhi .
+\end{equation*}
+By \Cref{lem:laststep}(a) for the prices $\hat z$ on the copies and by \Cref{lem:copylast}, $d_{i+1}^\top\zhi\le\frac18d_i^\top\zhi+3p_\Lambda(\hat z)$. So the right side is at most $12p_\Lambda(\hat z)+2\abs z_H\le14p_\Lambda(\hat z)$.
+\end{proof}
+
+\subsection{The extension of a fixed price vector}\label{sec:onecut}
+
+We now define the extension rule. A block that consists of low vertices keeps the price of its old top. A block of high vertices gets the average of the original prices in its candidate.
+
+\begin{definition}[Extended prices]\label{def:fprices}
+Let $z$ be prices on $V$. Define vectors $f_1,f_2,\ldots$ on $V$, where $f_i$ is constant on every block of $\mathcal P_i$, as follows. Let $f_1=z$. In the transition from $\mathcal P_i$ to $\mathcal P_{i+1}$, let $f_{i+1}(v)=f_i(v)$ for $v\in\Vlo$. For $v\in\Vhi$ in the candidate $T$ of the last split, let $f_{i+1}(v)$ be the average $\sum_{v'\in T}d_i(v')z_{v'}/d_i(T)$, or the price $z_{v'}$ of the first vertex $v'$ of $T$ if $d_i(T)=0$.
+
+If $f_j$ is constant on a set $C$, we write $f_j[C]$ for this constant. The node of $\mathcal F_i$ that belongs to a group $C$ at level $j\le i$ gets the price $f_j[C]$. We write $\hat z_i$ for these prices on $\mathcal F_i$ and $\mathcal C_i=\abs{\hat z_i}_{\mathcal F_i}$ for their variation.
+
+If \Cref{alg:tree} stops with $\mathcal P_i$ for some $i<\kappa_0$, we repeat this partition until the index is $\kappa_0$, and we call all vertices low in the added transitions. So $\mathcal P_i$, $f_i$, and $\mathcal C_i$ are defined for all $i\le\kappa_0$.
+\end{definition}
+
+The prices on $\mathcal F_i$ are well defined, since a group at level $j$ is contained in a block of $\mathcal P_j$. The next lemma reduces our goal to a bound on $\mathcal C_{\kappa_0}$.
+
+\begin{lemma}\label{lem:fixedindex}
+For every outcome of \Cref{alg:tree}, its output has an extension rule $\mathcal E$ such that $\abs{\mathcal Ez}_{\mathcal T}\le\mathcal C_{\kappa_0}$ for every price vector $z$, with $\mathcal C_{\kappa_0}$ as in \Cref{def:fprices} for this $z$.
+\end{lemma}
+
+\begin{proof}
+Let the algorithm stop with $\mathcal P_i$. For fixed partitions the prices $\hat z_i$ are linear in $z$, and they agree with $z$ at the leaves because $f_1=z$. Suppression only removes nodes. So the prices on the remaining nodes form an extension rule for the output, and their variation is at most $\mathcal C_i$. An added transition changes no price, and it adds a node with the same price and the same leaf set $V$ above the root. The new link has weight $w(\partial V)=0$. So $\mathcal C_{\kappa_0}=\mathcal C_i$.
+\end{proof}
+
+It remains to bound $\E\mathcal C_{\kappa_0}$. A first idea is to bound the cost of each new layer separately. This fails, because later partitions cut old groups into smaller ones and add new boundary to old links. We control this effect by a potential that remembers how far the price has moved on each leaf path.
+
+\begin{definition}[Potential]\label{def:potential}
+For fixed prices $z$ and the vectors of \Cref{def:fprices}, let $y_i(v)=\abs{z_v-f_{i+1}(v)}$ for the high vertices $v$ of the last split in the transition from $\mathcal P_i$ to $\mathcal P_{i+1}$, and let $y_i(v)=0$ for the low ones. For $v\in V$ let
+\begin{equation*}
+ \rho_i(v)=\abs{z_v-f_i(v)},\qquad Y_i(v)=\sum_{j<i}y_j(v),\qquad\ell_i(v)=\sum_{j<i}\abs{f_{j+1}(v)-f_j(v)} .
+\end{equation*}
+The \emph{potential} is $\Phi_i=\mathcal C_i+d_i^\top(\rho_i+2Y_i)$.
+\end{definition}
+
+So $\ell_i(v)$ is the length of the leaf path of $v$ in $\mathcal F_i$, measured in prices, and $\rho_i(v)$ is the cost of closing this path at the original price of $v$. We first bound $y_i$ by numbers that we already control. The bounds hold for every outcome of the random numbers, so that \Cref{sec:all} can use them too.
+
+\begin{lemma}\label{lem:yi}
+Let $z$ be prices on $V$ and let $i<\kappa_0$. For every outcome of \Cref{alg:tree}, let $\mu_i$ be the number $\mu(z)$ after the rounds of the transition from $\mathcal P_i$, or zero if this is an added transition. Then
+\begin{enumerate}[label=(\alph*)]
+\item $d_i^\top y_i\le2\mu_i$,
+\item $d_{i+1}^\top y_i\le\frac18d_i^\top y_i+3\,p_\Lambda(\hat z_i)$, and
+\item $\abs{y_i}_H\le\abs z_H+d_{i+1}^\top y_i$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+In an added transition all vertices are low, so $y_i=0$. So consider an actual transition.
+
+(a) On a candidate $T$ with $d_i(T)>0$, let $c_T$ be the average in \Cref{def:fprices}. For every number $c$ we have $d_i(T)\abs{c_T-c}\le\sum_{v\in T}d_i(v)\abs{z_v-c}$, so $\sum_{v\in T}d_i(v)\abs{z_v-c_T}\le2\sum_{v\in T}d_i(v)\abs{z_v-c}$. Now sum over the candidates.
+
+(b) In the copy of $\mathcal F_i$ for a candidate $T$ of the last split, give each node the price $\abs{\hat z-f_{i+1}[T\cap\Vhi]}$, where $\hat z$ is its price under $\hat z_i$. If $T\cap\Vhi$ is empty, use any constant in place of $f_{i+1}[T\cap\Vhi]$. These prices are nonnegative, and their values on $\Vhi$ are $y_i$. Taking absolute differences from a constant does not increase price differences inside a copy. So their variation in the network is at most $\mathcal G(\hat z_i)\le16p_\Lambda(\hat z_i)$ by \Cref{lem:copylast}. Now \Cref{lem:laststep}(a) gives the claim, because $y_i$ is zero on $\Vlo$.
+
+(c) If both ends $v,v'$ of an edge are in the same block of $\mathcal P_{i+1}$, then $\abs{y_i(v)-y_i(v')}\le\abs{z_v-z_{v'}}$, because both are low, or both are high in the same candidate. Otherwise the edge crosses $\mathcal P_{i+1}$ and $\abs{y_i(v)-y_i(v')}\le y_i(v)+y_i(v')$. Summing over all edges gives the claim.
+\end{proof}
+
+The next lemma bounds the change of the potential in one transition.
+
+\begin{lemma}\label{lem:potential}
+For all prices $z$ on $V$, every $i<\kappa_0$, and every outcome of \Cref{alg:tree},
+\begin{enumerate}[label=(\alph*)]
+\item $\abs{f_{i+1}-f_i}+\rho_{i+1}\le\rho_i+2y_i$ and $\ell_i+\rho_i\le2Y_i$ at every vertex, and
+\item $\Phi_{i+1}-\Phi_i\le2(\dnew_i+d_{i+1}-d_i)^\top Y_i+2(d_i+2d_{i+1})^\top y_i$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part (a), if $v\in\Vlo$, then $f_{i+1}(v)=f_i(v)$ and the first claim holds with equality. If $v\in\Vhi$, then $\abs{f_{i+1}(v)-f_i(v)}\le y_i(v)+\rho_i(v)$ and $\rho_{i+1}(v)=y_i(v)$. This is the first claim. The second claim holds for $i=1$, where both sides are zero. Since $\ell_{i+1}+\rho_{i+1}=\ell_i+\abs{f_{i+1}-f_i}+\rho_{i+1}\le\ell_i+\rho_i+2y_i$, it follows by induction.
+
+For part (b), write $\mathcal C_i$ as a sum over vertices. For $j<i$ let $D_{i,j}(v)$ be the weight of the edges at $v$ that leave the group at level $j$ of $\mathcal F_i$ that contains $v$. The weight $w(\partial C)$ of the link above a group $C$ is the sum of $D_{i,j}(v)$ over $v\in C$. So
+\begin{equation*}
+ \mathcal C_i=\sum_{v\in V}\sum_{j<i}D_{i,j}(v)\abs{f_{j+1}(v)-f_j(v)} .
+\end{equation*}
+Now pass from $\mathcal F_i$ to $\mathcal F_{i+1}$. The group of $v$ at level $j<i$ changes from $C$ to $C\cap B$, where $B$ is the block of $\mathcal P_{i+1}$ that contains $v$. An edge at $v$ that leaves $C\cap B$ but not $C$ has both ends in $C$, so it does not cross $\mathcal P_i$, and it crosses $\mathcal P_{i+1}$. So $D_{i+1,j}\le D_{i,j}+\dnew_i$ for $j<i$. At level $i$ the group of $v$ in $\mathcal F_{i+1}$ is the intersection of its blocks in $\mathcal P_i$ and $\mathcal P_{i+1}$. So $D_{i+1,i}\le d_i+\dnew_i$. This gives
+\begin{equation*}
+ \mathcal C_{i+1}\le\mathcal C_i+(\dnew_i)^\top\ell_i+(d_i+\dnew_i)^\top\abs{f_{i+1}-f_i} .
+\end{equation*}
+Also $d_{i+1}\le d_i+\dnew_i$. Hence, using part (a) twice,
+\begin{align*}
+ \mathcal C_{i+1}+d_{i+1}^\top\rho_{i+1}
+ &\le\mathcal C_i+(\dnew_i)^\top\ell_i+(d_i+\dnew_i)^\top\bigl(\abs{f_{i+1}-f_i}+\rho_{i+1}\bigr)\\
+ &\le\mathcal C_i+(\dnew_i)^\top\ell_i+(d_i+\dnew_i)^\top(\rho_i+2y_i)\\
+ &\le\mathcal C_i+d_i^\top\rho_i+2(\dnew_i)^\top Y_i+2(d_i+\dnew_i)^\top y_i .
+\end{align*}
+Add $2d_{i+1}^\top Y_{i+1}=2d_{i+1}^\top(Y_i+y_i)$ on both sides, subtract $\Phi_i$, and use $\dnew_i\le d_{i+1}$. This gives part (b).
+\end{proof}
+
+To use \Cref{lem:potential}(b) we need a bound on the term with $Y_i$. We get it from \Cref{lem:growth}, after we extend $Y_i$ to the forest.
+
+\begin{lemma}\label{lem:increment}
+For every outcome of \Cref{alg:tree}, all prices $z$ on $V$, and every $i<\kappa_0$, the potential of \Cref{def:potential} satisfies
+\begin{equation*}
+ \Phi_{i+1}-\Phi_i\le28\Bigl(\sum_{j<i}\abs{y_j}_H+\frac{\Lambda(i-1)}{Q_0}\mathcal C_i\Bigr)+2(d_i+2d_{i+1})^\top y_i .
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+In an added transition all degrees in \Cref{lem:potential}(b) are zero, so $\Phi_{i+1}\le\Phi_i$. So consider an actual transition. By \Cref{lem:potential}(b) it suffices to bound $(\dnew_i+d_{i+1}-d_i)^\top Y_i$.
+
+We extend $Y_i$ to the nodes of $\mathcal F_i$. For $j<i$, extend $y_j$ as follows. A node of $\mathcal F_i$ at a level $l\le j$ with group $C$ lies below a group at level $j+1$. This upper group is contained in a block of $\mathcal P_{j+1}$, so it consists of high vertices or of low vertices of transition $j$. In the first case the node gets the price $\abs{f_l[C]-f_{j+1}[C]}$, and in the second case it gets zero. All nodes at levels above $j$ get the price zero. On $V$, at level $1$, this is $y_j$. On a link between the levels $l$ and $l+1$ with $l\le j$ and lower group $C$, the price difference is at most $\abs{f_{l+1}[C]-f_l[C]}$. For $l<j$ both ends lie below the same group at level $j+1$. So they are in the same case and have the same value of $f_{j+1}$, and the bound follows from the triangle inequality. For $l=j$ it holds because the upper node has price zero. So the variation of this extension on $\mathcal F_i$ is at most $\mathcal C_i$.
+
+Let $\hat Y$ be the sum of these extensions over $j<i$. It is nonnegative, equals $Y_i$ on $V$, and has variation at most $(i-1)\mathcal C_i$ on $\mathcal F_i$. So $p_\Lambda(\hat Y)\le\sum_{j<i}\abs{y_j}_H+\Lambda(i-1)\mathcal C_i/Q_0$. Now \Cref{lem:growth} for $\hat Y$ gives $(\dnew_i+d_{i+1}-d_i)^\top Y_i\le14p_\Lambda(\hat Y)$.
+\end{proof}
+
+\begin{lemma}\label{lem:variation}
+Consider \Cref{alg:tree} with $m=K$. For all fixed prices $z$ on $V$ and every $i\le\kappa_0$, the variation $\mathcal C_i$ of \Cref{def:fprices} satisfies $\E\mathcal C_i\le Q_0\abs z_H$.
+\end{lemma}
+
+\begin{proof}
+We use induction on $i$. For $i=1$ the forest has no links, so $\mathcal C_1=0$. Let $i\ge2$, and suppose the claim holds for all smaller indices.
+
+\emph{Bounds for one transition.} Let $j<i$. By the induction hypothesis, $\E p(\hat z_j)\le2\abs z_H$ and $\E p_\Lambda(\hat z_j)\le(1+\Lambda)\abs z_H$. The prices $\hat z_j$ are determined before the random numbers of transition $j$ are drawn, and there is only one stage. So \Cref{lem:stage}, conditioned on the past, gives the next bound, where $\mu_j=0$ in an added transition. We have $\E\mu_j\le2\Gamma\E p(\hat z_j)+\abs z_H\le(4\Gamma+1)\abs z_H$. With \Cref{lem:yi} and $A=128\Gamma$ we get
+\begin{align*}
+ \E d_j^\top y_j&\le(8\Gamma+2)\abs z_H\le A\abs z_H,\\
+ \E d_{j+1}^\top y_j&\le\bigl(\Gamma+\tfrac14+3+3\Lambda\bigr)\abs z_H\le\tfrac14A\abs z_H,\\
+ \E\abs{y_j}_H&\le\bigl(1+\tfrac14A\bigr)\abs z_H\le A\abs z_H .
+\end{align*}
+
+\emph{Sum.} We insert these bounds and the induction hypothesis into \Cref{lem:increment}. Since $\Lambda\le A$, for every $j<i$
+\begin{equation*}
+ \E(\Phi_{j+1}-\Phi_j)\le28(j-1)(A+\Lambda)\abs z_H+3A\abs z_H\le56jA\abs z_H .
+\end{equation*}
+Since $\mathcal C_1=0$, $\rho_1=0$, and $Y_1=0$, we have $\Phi_1=0$. Hence
+\begin{equation*}
+ \E\mathcal C_i\le\E\Phi_i\le56A\abs z_H\sum_{j<i}j\le56\kappa^2A\abs z_H\le Q_0\abs z_H,
+\end{equation*}
+because $i\le\kappa_0\le\kappa$ and $Q_0=1024\kappa^2A$.
+\end{proof}
+
+\subsection{Proof of the linear extension lemma}\label{sec:forestproof}
+
+The next lemma collects what we know about the output and the cost of the algorithm. It holds for both choices of $m$ in \Cref{def:treeparams}.
+
+\begin{lemma}\label{lem:treecost}
+For every outcome, \Cref{alg:tree} returns a cut tree of $H$ in which every node with children has at least two of them and in which every leaf has at most $\kappa_0$ nonroot nodes above it, including itself. It takes $O(m\sigma\kappa^4Q_0)$ word operations on words of $\Omega(\kappa)$ bits and uses at most $128m\kappa^2$ random bits.
+\end{lemma}
+
+\begin{proof}
+By \Cref{lem:laststep}(b), the algorithm stops with a partition $\mathcal P_i$ with one block, where $i\le\kappa_0$. After suppression the forest $\mathcal F_i$ is a cut tree in which every node with children has at least two. Every leaf has at most one node per level above it, including itself.
+
+There are at most $\kappa$ transitions, and each has $m+1$ splits. By \Cref{lem:onesplit} each split takes $O(\sigma\kappa^3Q_0)$ word operations. This gives the bound on the time, because the other work is smaller. The groups of $\mathcal F_i$ and the restricted copies are found by bucket sort on pairs of block numbers, level by level from the top and starting with the candidate, in $O(n\kappa)$ time per split. By \Cref{lem:pairing} the matrix $J$ takes $O(\sigma\kappa)$ steps on numbers with $O(\kappa)$ bits, and sampling takes linear time in its number of entries. Each round uses $128\kappa$ random bits, and there are at most $m\kappa$ rounds.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{lem:forest}]
+Run \Cref{alg:tree} with $m=K=64\kappa$. \Cref{lem:treecost} gives the properties of the tree and the number $O(\kappa^3)$ of random bits. Since $Q_0=2^{38}\kappa^4$, it also gives the time bound $O(m\sigma\kappa^4Q_0)=O(\sigma\kappa^9)$. The extension rule is the one of \Cref{lem:fixedindex}. By \Cref{lem:variation} for $i=\kappa_0$, the expectation of its variation is at most $Q_0\abs z_H$.
+\end{proof}
+
+The algorithm does not need the extension rule, but the rule can also be written down in $O(n\kappa)$ space. For every transition we store, for each candidate, the list of its vertices with the weights of the average in \Cref{def:fprices}. The price of a low block is a pointer to the price of its old top.

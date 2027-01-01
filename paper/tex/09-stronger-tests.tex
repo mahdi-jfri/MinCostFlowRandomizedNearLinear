@@ -1,0 +1,108 @@
+% !TEX root = ../main.tex
+\section{Cuts for All Demands at Once}\label{sec:all}
+
+The main algorithm needs tests that work in expectation for one fixed price vector. In this appendix we show that a longer version of the same construction works for all price vectors at once with high probability. By duality the leaf sets of the tree then form a congestion approximator. This gives the guarantees of Wice's static congestion approximator~\cite[Theorem~A.1 and Lemma~3.2]{Wice2026}. Only \Cref{cor:weights} is used later, in \Cref{sec:inter}. The main theorem does not depend on this appendix.
+
+The change to the algorithm is small. Every transition now makes $K$ stages instead of one, so that each transition fails for a fixed price vector only with probability $2^{-K}$. The harder step is to go from one fixed price vector to all of them, because there are infinitely many. We show that whenever the extension rule is bad for some price vector, it is also bad for the indicator vector of a set from a short fixed list.
+
+\begin{theorem}\label{thm:all}
+Let $H$ be a graph with parameters as in \Cref{def:treeparams} with $m=K^2$. So $\Lambda=512K^2$ and $Q_0=2^{44}\kappa^5$. Let $q=64\kappa Q_0=2^{50}\kappa^6$. Then \Cref{alg:tree} computes a cut tree $\mathcal T$ of $H$ in $\sigma\kappa^{O(1)}$ bit operations such that every node with children has at least two of them and every leaf has at most $\kappa_0$ nonroot nodes above it, including itself. For every outcome let $\mathcal E$ be an extension rule as in \Cref{lem:fixedindex}. With probability at least $1-2^{-10\kappa}$ it satisfies $\abs{\mathcal Ez}_{\mathcal T}\le q\abs z_H$ for all price vectors $z$ simultaneously.
+\end{theorem}
+
+All lemmas of \Cref{sec:static} hold for both choices of $m$ in \Cref{def:treeparams}, except for \Cref{lem:variation,lem:forest}, which are stated for $m=K$. In particular, the properties of the tree in \Cref{thm:all} follow from \Cref{lem:treecost}. With words of $\Theta(\kappa)$ bits, a word operation takes $O(\kappa)$ bit operations. So \Cref{lem:treecost} with $m=2^{12}\kappa^2$ and $Q_0=2^{44}\kappa^5$ also gives the time bound $O(\sigma\kappa^{12})$. It remains to bound the failure probability. We do this in three steps.
+
+\subsection{One fixed price vector}\label{sec:allone}
+
+\begin{lemma}\label{lem:allfixed}
+Let $z$ be a fixed price vector. In the setting of \Cref{thm:all}, $\abs{\mathcal Ez}_{\mathcal T}\le Q_0\abs z_H$ holds with probability at least $1-\kappa2^{-K}$.
+\end{lemma}
+
+\begin{proof}
+Consider the transition from $\mathcal P_i$ and the number $\mu(z)$ of \Cref{def:distance}. It does not increase from stage to stage, because $d_i$ is fixed during the transition and candidates are only refined. By \Cref{lem:stage}, the expectation of $\mu(z)$ after a stage, conditioned on the past, is at most $2\Gamma p(\hat z_i)+\abs z_H\le3\Gamma p(\hat z_i)$. By Markov's inequality, it exceeds $16\Gamma p(\hat z_i)$ with conditional probability at most $1/2$. So after $K$ stages, $\mu(z)>16\Gamma p(\hat z_i)$ holds with probability at most $2^{-K}$. There are at most $\kappa$ transitions. So with probability at least $1-\kappa2^{-K}$, the number $\mu_i$ of \Cref{lem:yi} is at most $16\Gamma p(\hat z_i)$ for every $i<\kappa_0$. We assume this from now on.
+
+We show $\mathcal C_i\le Q_0\abs z_H$ for all $i\le\kappa_0$ by induction on $i$. This gives the claim by \Cref{lem:fixedindex}. For $i=1$ we have $\mathcal C_1=0$. Let $i\ge2$, and suppose the bound holds for all smaller indices. Let $j<i$. Then $p(\hat z_j)\le2\abs z_H$ and $p_\Lambda(\hat z_j)\le(1+\Lambda)\abs z_H$. By \Cref{lem:yi},
+\begin{align*}
+ d_j^\top y_j&\le2\cdot32\Gamma\abs z_H\le A\abs z_H,\\
+ d_{j+1}^\top y_j&\le(8\Gamma+3+3\Lambda)\abs z_H\le\tfrac14A\abs z_H,\\
+ \abs{y_j}_H&\le\bigl(1+\tfrac14A\bigr)\abs z_H\le A\abs z_H .
+\end{align*}
+With \Cref{lem:increment} and $\Lambda\le A$ we get $\Phi_{j+1}-\Phi_j\le28(j-1)(A+\Lambda)\abs z_H+3A\abs z_H\le56jA\abs z_H$. Since $\Phi_1=0$, summing over $j<i$ gives $\mathcal C_i\le\Phi_i\le56\kappa^2A\abs z_H\le Q_0\abs z_H$.
+\end{proof}
+
+\subsection{A short list of sets}\label{sec:alllist}
+
+The next lemma turns a random price vector into a combination of indicator vectors from a fixed list. It uses the random partitions of C{\u{a}}linescu, Karloff, and Rabani~\cite{CKR2005} and of Fakcharoenphol, Rao, and Talwar~\cite{FRT2004}. We include the proof, since we need a statement about boundaries of cells. The list is used only in the analysis.
+
+\begin{lemma}\label{lem:cells}
+Let $H$ be as in \Cref{thm:all}, and let $z$ be a random price vector that takes finitely many values and always satisfies $\abs z_H=1$. Then there is a fixed list of at most $n^3$ nonempty vertex sets with the following property. With probability greater than $1/2$, the vector $z$ is a constant vector plus $\sum_X\alpha_X\ind X$, where the sum is over the sets $X$ of the list, and $\sum_X\abs{\alpha_X}w(\partial X)\le64\kappa$.
+\end{lemma}
+
+\begin{proof}
+Let $\dist(u,v)=\E\abs{z_u-z_v}$. This function is symmetric, satisfies the triangle inequality, and $\sum_{uv}w_{uv}\dist(u,v)=\E\abs z_H=1$, where the sum is over the edges of $H$. If $\dist(u,v)=0$, then $z_u=z_v$ holds for all values of $z$.
+
+\emph{Random maps.} Independently of $z$, order the vertices by a uniformly random permutation. For every integer $j$ choose a radius $r_j$ uniformly from $[2^j,2^{j+1})$, all independent. Let $g_j(v)$ be the first vertex $x$ in the order with $\dist(x,v)\le r_j$. We use the integers $j$ from $j_-$ to $j_+$, where $2^{j_-+1}$ is below all positive distances and $2^{j_+}$ is at least all distances. Then $\dist(g_{j_-}(v),v)=0$ for every $v$, and $g_{j_+}$ is constant.
+
+\emph{Separation.} We claim that for all $u,v$
+\begin{equation}\label{eq:separation}
+ \sum_j2^j\Pr[g_j(u)\ne g_j(v)]\le\kappa\,\dist(u,v) .
+\end{equation}
+For a vertex $x$ let $I_x$ be the interval from the smaller to the larger one of $\dist(u,x)$ and $\dist(v,x)$, without its larger end. Its length is at most $\dist(u,v)$. Number the vertices $x_1,\ldots,x_n$ such that the smaller of the two distances is nondecreasing. If $g_j(u)\ne g_j(v)$, let $x_l$ be the first vertex in the random order that is within distance $r_j$ of $u$ or $v$. It is within this distance of only one of them, since otherwise $g_j(u)=g_j(v)=x_l$. So $r_j\in I_{x_l}$. The smaller of the two distances is at most $r_j$ for $x_l$, and it is no larger for $x_1,\ldots,x_{l-1}$. So these vertices are also within distance $r_j$ of $u$ or $v$, and $x_l$ comes before them in the order. This has probability at most $1/l$, independently of $r_j$. The probability of $r_j\in I_{x_l}$ is the length of $I_{x_l}\cap[2^j,2^{j+1})$ divided by $2^j$. So for fixed $l$ and $j$, the probability that $x_l$ is this first vertex is at most $1/l$ times this quotient. The intervals $[2^j,2^{j+1})$ are disjoint. So if we multiply by $2^j$ and sum over $j$, we get at most $\dist(u,v)/l$ for each $l$. Since $\sum_{l=1}^n1/l\le\kappa$, the claim follows.
+
+\emph{Cells.} For every $v$ we have $z_v=z_{g_{j_-}(v)}$, and therefore
+\begin{equation*}
+ z_v=z_{g_{j_+}(v)}+\sum_{j=j_-}^{j_+-1}\bigl(z_{g_j(v)}-z_{g_{j+1}(v)}\bigr) .
+\end{equation*}
+The first term is the same for all $v$. For fixed $j$, the term in the sum depends only on the pair $(g_j(v),g_{j+1}(v))$. The nonempty sets of vertices with a common pair are called \emph{cells} of level $j$. So $z$ is a constant plus a combination of the indicator vectors of cells, and a cell with pair $(x,x')$ has coefficient $z_x-z_{x'}$. We omit levels with $g_j=g_{j+1}$. The map $g_j$ depends only on the order and on the set of pairs with distance at most $r_j$. This set grows with $j$, so there are at most $n^2$ levels at which the map changes. Each level has at most $n$ cells. So there are at most $n^3$ cells.
+
+\emph{Cost.} Fix the maps, and take the expectation over $z$. The coefficient of a cell with pair $(x,x')$ has expected magnitude $\dist(x,x')$. For any $v$ in the cell this is at most $\dist(x,v)+\dist(v,x')\le r_j+r_{j+1}\le6\cdot2^j$. The boundaries of the cells of level $j$ have total weight equal to twice the weight of the edges whose ends lie in different cells. The ends $u,v$ of such an edge are separated by $g_j$ or by $g_{j+1}$. Now take the expectation over the maps as well. By \eqref{eq:separation} the total expected cost is at most
+\begin{equation*}
+ \sum_{uv}w_{uv}\sum_j12\cdot2^j\bigl(\Pr[g_j(u)\ne g_j(v)]+\Pr[g_{j+1}(u)\ne g_{j+1}(v)]\bigr)\le12\Bigl(1+\frac12\Bigr)\kappa\sum_{uv}w_{uv}\dist(u,v)=18\kappa .
+\end{equation*}
+So there are fixed maps for which the expected cost over $z$ is at most $18\kappa$. The list consists of the cells of these maps. By Markov's inequality the cost exceeds $64\kappa$ with probability at most $18/64<1/2$.
+\end{proof}
+
+\subsection{All price vectors}\label{sec:allall}
+
+\begin{proof}[Proof of \Cref{thm:all}]
+Let $\beta$ be the probability that $\abs{\mathcal Ez}_{\mathcal T}>q\abs z_H$ for some $z$, and suppose $\beta>0$. The algorithm uses a bounded number of random bits, so there are finitely many outcomes. For every bad outcome choose one such vector $z$ by a fixed rule. It satisfies $\abs z_H>0$. Indeed, if $\abs z_H=0$, then $z$ is constant because $H$ is connected. Then all prices in \Cref{def:fprices} are equal, so $\mathcal C_{\kappa_0}=0$ and $\abs{\mathcal Ez}_{\mathcal T}=0$ by \Cref{lem:fixedindex}. So we may scale the chosen vector such that $\abs z_H=1$.
+
+Under the distribution conditioned on a bad outcome, $z$ is a random vector as in \Cref{lem:cells}. Take the list of this lemma. Consider a bad outcome for which $z$ has the stated representation. If $\abs{\mathcal E\ind X}_{\mathcal T}\le Q_0w(\partial X)$ for all sets $X$ of the list, then by linearity of $\mathcal E$, by the triangle inequality, and since the extension of a constant vector has variation zero,
+\begin{equation*}
+ \abs{\mathcal Ez}_{\mathcal T}\le\sum_X\abs{\alpha_X}\,\abs{\mathcal E\ind X}_{\mathcal T}\le Q_0\sum_X\abs{\alpha_X}w(\partial X)\le64\kappa Q_0=q .
+\end{equation*}
+This contradicts the choice of $z$. So some set $X$ of the list violates its bound. Since $\abs{\ind X}_H=w(\partial X)$, \Cref{lem:allfixed} says that a fixed $X$ violates it with probability at most $\kappa2^{-K}$. The list is fixed, so $\beta/2\le n^3\kappa2^{-K}$. Since $n\le2^{\kappa-16}$ and $K=64\kappa$, we get $\beta\le2n^3\kappa2^{-K}\le2^{-10\kappa}$.
+\end{proof}
+
+\subsection{Congestion approximators}\label{sec:approximator}
+
+\begin{definition}[Congestion approximator]\label{def:approximator}
+Let $H$ be a connected graph with vertex set $V$ and edge weights $w$. A \emph{demand} is a vector $e$ on $V$ with $e(V)=0$. A family $\mathcal X$ of nonempty proper vertex sets is a \emph{$q$-congestion approximator} if the following holds for every demand $e$ with $\abs{e(X)}\le w(\partial X)$ for all $X\in\mathcal X$. There is a flow in $H$ with net inflow $e(v)$ at every vertex $v$ whose amount on every edge $uv$ is at most $q\,w_{uv}$ in magnitude.
+\end{definition}
+
+\begin{corollary}\label{cor:approximator}
+Whenever the bound of \Cref{thm:all} holds for all $z$, the leaf sets $C_x$ of the nonroot nodes $x$ of $\mathcal T$ form a $q$-congestion approximator. This family is laminar, which means that any two of its sets are disjoint or one contains the other. It contains all sets with one vertex, and has at most $\kappa_0$ sets that contain any given vertex.
+\end{corollary}
+
+\begin{proof}
+Every node of $\mathcal T$ with children has at least two of them, and $n\ge2$. So every $C_x$ with $x$ nonroot is a nonempty proper subset of $V$, and every leaf is a nonroot node. The claims about the family follow, because the sets are the leaf sets of the nodes of a tree and every leaf has at most $\kappa_0$ nonroot nodes above it. For the first claim, let $e$ be a demand with $\abs{e(C_x)}\le w(\partial C_x)$ for all nonroot nodes $x$. Let $X$ be a vertex set and $\hat z=\mathcal E\ind X$, and write $x'$ for the parent of a nonroot node $x$. For every vertex $v$ the price differences along the path from the root to $v$ add up to the price of $v$ minus the price of the root. Since $e(V)=0$, the price of the root does not contribute, and
+\begin{equation*}
+ \abs{e(X)}=\Bigl\lvert\sum_ve(v)(\ind X)_v\Bigr\rvert=\Bigl\lvert\sum_x(\hat z_x-\hat z_{x'})e(C_x)\Bigr\rvert\le\abs{\hat z}_{\mathcal T}\le q\,w(\partial X) .
+\end{equation*}
+
+This condition for all $X$ implies that a flow exists, by the max-flow min-cut theorem~\cite[Section~1]{FordFulkerson1956}. To see this, replace each edge of $H$ by two opposite arcs of capacity $q$ times its weight. Add a source with an arc of capacity $-e(v)$ to every $v$ with $e(v)<0$, and a sink with an arc of capacity $e(v)$ from every $v$ with $e(v)>0$. Let $\Sigma$ be the sum of $-e(v)$ over all $v$ with $e(v)<0$. The cut formed by the source and a set $X\subseteq V$ has capacity $\Sigma+e(X)+q\,w(\partial X)\ge\Sigma$. So there is a flow of value $\Sigma$. It uses all arcs at the source and at the sink fully. After we cancel opposite amounts on each edge, it has the required net inflows and magnitudes.
+\end{proof}
+
+If $H$ has only one vertex, then there are no nonzero demands, and no sets are needed. For the second application we allow weights that are not integral, and we state the result in terms of tests.
+
+\begin{corollary}\label{cor:weights}
+Let $h\ge64$ and $N=2^h$. Let a connected graph of size $\sigma\le N$ with at least two vertices and with incidence matrix $\Bs$ be given. Let $a$ be positive edge weights in $[N^{-21},N^{21}]$ that are multiples of $N^{-c}$ for an integer constant $c\ge21$. Let $\kappa$ be the least power of two with $\kappa\ge(c+23)h$, and let $q=2^{50}\kappa^6$. In $\sigma h^{O(1)}$ bit operations one can compute vertex sets $S_1,S_2,\ldots$ with nonempty boundaries, the numbers $a(\partial S_j)$, for every vertex the list of the sets that contain it, and for every edge the list of the sets whose boundary contains it. There are fewer than twice as many sets as vertices, and every vertex lies in at most $\kappa$ of them. With probability at least $1-N^{-10}$, for every price vector $\chi$ there is a vector $\pi$ such that
+\begin{equation*}
+ \chi-\sum_j\frac{\pi_j}{a(\partial S_j)}\ind{S_j}\text{ is constant}\qquad\text{and}\qquad\norm\pi_1\le q\norm{a\,\Bs^\top\chi}_1 .
+\end{equation*}
+\end{corollary}
+
+\begin{proof}
+Remove loops, and let $H$ be the resulting graph with the integral weights $w=N^ca$. Their total is at most $N^{c+22}$, so $\kappa_0\le17+\log_2(N+N^{c+22})\le(c+23)h\le\kappa$, where we used $h\ge64$. Hence we can apply \Cref{thm:all} with this $\kappa$, which gives a cut tree $\mathcal T$ and an extension rule $\mathcal E$. The failure probability is at most $2^{-10\kappa}\le N^{-10}$, and the bit operations are $\sigma\kappa^{O(1)}=\sigma h^{O(1)}$. The sets are the leaf sets $C_x$ of the nonroot nodes $x$. Every node with children has at least two of them. So there are fewer than twice as many sets as vertices, every set is nonempty and proper, and its boundary is nonempty because $H$ is connected. Every vertex lies in at most $\kappa_0\le\kappa$ sets. The lists of the edges are found by comparing the lists of their ends, and the numbers $a(\partial S_j)$ by adding over these lists, with $O(\sigma\kappa)$ additions.
+
+Let $\hat\chi=\mathcal E\chi$, and let $\pi_x=a(\partial C_x)(\hat\chi_x-\hat\chi_{x'})$ for the parent $x'$ of $x$. For a vertex $v$, the sum of $\pi_x/a(\partial C_x)$ over the sets $C_x$ that contain $v$ telescopes along the path from the root to $v$. It equals $\chi_v$ minus the price of the root, which is the same for all $v$. Moreover, $\norm\pi_1=N^{-c}\abs{\hat\chi}_{\mathcal T}\le N^{-c}q\abs\chi_H=q\norm{a\,\Bs^\top\chi}_1$.
+\end{proof}

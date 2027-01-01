@@ -1,0 +1,317 @@
+% !TEX root = ../main.tex
+\section{The Deterministic Price Calculation}\label{sec:local}
+
+In this section we prove \Cref{lem:compare}. We are given a sparse matrix $M$ with row rules and a vector $r=M^\top u_*$, but we do not know $u_*$. We look for a vector $\bar v$ on the columns and an average of row proposals $u,w$ such that $M^\top\bar u\approx r$ and $\bar w\approx M\bar v$.
+
+The plan is as follows. We give a number to every row and every column and let these numbers change with time. The rate of change at a row or column depends only on numbers nearby. It is computed by two sums over neighbors. The first sum proposes values, and the second sum measures how far the proposed values are from satisfying the two approximate equations. We need the errors to be small only on average over time, and the average error is the average rate of change. So it suffices that the numbers do not run away. A potential function shows this. The key point is that the coupling between rows and columns is skew-symmetric, so it cancels when we compare with a witness.
+
+Two details need care. Columns of $M$ can be long, and then one change would affect many rows. In \Cref{sec:trees} we replace every column by a binary tree. Also, we cannot update all numbers all the time. In \Cref{sec:trajectory} every row or column is updated only after it has moved by a constant amount.
+
+The following notation is used only in this section.
+
+\begin{definition}[Setting]\label{def:setting}
+In this section $h$, $N$, $D$, $L$, $\eps$, $M$, $r$, and the row rules are fixed and satisfy the hypotheses of \Cref{lem:compare}. Rows of $M$ are denoted by $i$ and columns by $j$. Let $\mu=2^{-16}$ and $H=\up{\sqrt L}$, so that $L\le H^2<4L$.
+\end{definition}
+
+\subsection{Splitting long columns}\label{sec:trees}
+
+We replace each column by a tree that is built as in Huffman's algorithm~\cite{Huffman1952}. The masses are the squares of the entries. This choice makes a large entry sit close to the root.
+
+\begin{definition}[Column trees]\label{def:tree}
+For each nonzero column $j$ of $M$ build a rooted binary tree as follows. There is one leaf for each nonzero entry $M_{ij}$, of mass $M_{ij}^2$. Repeatedly take two nodes of least mass among the nodes without a parent, and give them a common parent whose mass is the sum of the two masses. Stop when only one node without a parent is left. For a node $x$ let $p_x$ be the least power of two whose square is at least the mass of $x$. We write $(i,j)\preceq x$ if the leaf of $M_{ij}$ lies in the subtree of $x$, which includes $x$ itself.
+\end{definition}
+
+\begin{lemma}\label{lem:tree}
+Consider the tree of a nonzero column $j$.
+\begin{enumerate}[label=(\alph*)]
+\item If $x$ is the leaf of $M_{ij}$, then $p_x=\abs{M_{ij}}$. If $x$ is the root, then $p_x\le\mu$.
+\item For every nonzero entry $M_{ij}$ we have $\sum_{x:(i,j)\preceq x}\abs{M_{ij}}/p_x<7$.
+\item The sum of $p_x$ over all nodes of the tree is at most $28\sum_i\abs{M_{ij}}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part (a), $\abs{M_{ij}}$ is a power of two whose square is the mass of the leaf. The mass of the root is $\sum_iM_{ij}^2\le(\sum_i\abs{M_{ij}})^2\le\mu^2$, and $\mu$ is a power of two.
+
+For part (b), we first show that the parent of the parent of a node $x$ has at least twice the mass of $x$. Let $x$ and $x'$ be merged into $x_1$, and let later $x_1$ and $x_1'$ be merged into $x_2$. When $x$ and $x'$ are merged, every other node without a parent has at least the mass of $x$, because the two least masses are taken. Merging only creates nodes that are heavier than their children. So $x_1'$ also has at least the mass of $x$. The mass of $x_2$ is the mass of $x_1$ plus the mass of $x_1'$, which is at least twice the mass of $x$.
+
+Hence the ancestor of the leaf of $M_{ij}$ that is $a$ steps above it has mass at least $2^{\lfloor a/2\rfloor}M_{ij}^2$, and its number $p$ is at least $2^{\lfloor a/2\rfloor/2}\abs{M_{ij}}$. Every value of $\lfloor a/2\rfloor$ occurs at most twice. The sum in (b) is therefore at most $2\sum_{q\ge0}2^{-q/2}=2/(1-2^{-1/2})<7$.
+
+For part (c), $p_x^2$ is at most four times the mass of $x$. So $p_x\le4\sum_{i:(i,j)\preceq x}M_{ij}^2/p_x$. Summing over $x$, exchanging the sums, and using part (b) gives
+\begin{equation*}
+ \sum_xp_x\le4\sum_i\abs{M_{ij}}\sum_{x:(i,j)\preceq x}\frac{\abs{M_{ij}}}{p_x}\le28\sum_i\abs{M_{ij}} .\qedhere
+\end{equation*}
+\end{proof}
+
+The enlarged matrix has a row and a column for every tree node. The equation of a node's column adds up what comes from its children, so that the sum $\sum_iM_{ij}y_i$ is collected from the leaves to the root. The equation of a node's row copies the value of its parent, so that $\pi_j$ is passed from the root to the leaves. The numbers $p_x$ and the factors $16$ keep the norm of the matrix small.
+
+\begin{definition}[Enlarged matrix]\label{def:enlarged}
+The matrix $A$ has one row for every row of $M$, called an \emph{input}, and one row for every tree node. It has one column for every column of $M$, called an \emph{output}, and one column for every tree node. Its nonzero entries are
+\begin{align*}
+ A_{i,x}&=\frac{\sign(M_{ij})}{16H}&&\text{if $x$ is the leaf of }M_{ij},&
+ A_{x,x}&=-\frac1{16}&&\text{for every node }x,\\
+ A_{x,x'}&=\frac{p_x}{16p_{x'}}&&\text{if $x'$ is the parent of }x,&
+ A_{x,j}&=p_x&&\text{if $x$ is the root of the tree of }j.
+\end{align*}
+The rows and columns of $A$ together are called \emph{positions}.
+\end{definition}
+
+\begin{definition}[Extension]\label{def:extension}
+For vectors $y$ on the rows and $\pi$ on the columns of $M$, let $\hat y$ be the vector on the rows of $A$ and $\hat\pi$ the vector on the columns of $A$ with
+\begin{equation*}
+ \hat y_i=Hy_i,\qquad\hat\pi_j=H^2\pi_j,\qquad
+ \hat y_x=\frac1{p_x}\sum_{i:(i,j)\preceq x}M_{ij}y_i,\qquad\hat\pi_x=16H^2p_x\pi_j
+\end{equation*}
+for every node $x$ of the tree of a column $j$.
+\end{definition}
+
+The next lemma says that $A$ behaves like $M$ on extended vectors, while it has bounded norm and short columns.
+
+\begin{lemma}\label{lem:extend}
+The following holds.
+\begin{enumerate}[label=(\alph*)]
+\item There are at most $6H^2D$ positions. Every column of $A$ has at most three nonzero entries, every input has at most $L$, and every other row has at most two.
+\item The Euclidean operator norm of $A$ is at most $1/4$.
+\item For all $y$ and $\pi$, the vector $A^\top\hat y$ equals $M^\top y$ on the outputs and is zero on all other columns. The vector $A\hat\pi$ equals $HM\pi$ on the inputs and is zero on all other rows.
+\item For all $y$ and $\pi$ we have $\norm{\hat y}_1\le8H^2\norm y_1$ and $\norm{\hat\pi}_1\le\frac{17}{16}H^2\norm\pi_1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) There are at most $D$ inputs and $LD$ outputs. The trees have at most $LD$ leaves in total, so they have fewer than $2LD$ nodes, and every node gives a row and a column. The number of positions is at most $D+5LD\le6H^2D$. The column of a node has the diagonal entry and either two entries from its children or one entry from an input. The column of an output has at most one entry. An input has one entry for every nonzero entry of its row in $M$. The row of a node has the diagonal entry and one entry for its parent or its output.
+
+(b) The rows of the inputs have disjoint supports, because every leaf belongs to one row of $M$. Each of these rows has Euclidean norm at most $\sqrt L/(16H)\le1/16$. So this part of $A$ has norm at most $1/16$. In the remaining part every entry is at most $1/16$ in magnitude, since $p_x\le p_{x'}$ for a parent $x'$ and since roots have $p_x\le\mu$ by \Cref{lem:tree}(a). It has at most two entries per row and at most three per column. By the Cauchy--Schwarz inequality its norm is at most $\sqrt{2\cdot3}/16\le3/16$. The two bounds add up to $1/4$.
+
+(c) Consider the column of a node $x$ in the tree of $j$. If $x$ is the leaf of $M_{ij}$, then $p_x=\abs{M_{ij}}$ by \Cref{lem:tree}(a), so $\hat y_x=\sign(M_{ij})y_i$. The two terms $\sign(M_{ij})\hat y_i/(16H)$ and $-\hat y_x/16$ cancel. If $x$ has children $x_1$ and $x_2$, then
+\begin{equation*}
+ -\frac{\hat y_x}{16}+\frac{p_{x_1}\hat y_{x_1}}{16p_x}+\frac{p_{x_2}\hat y_{x_2}}{16p_x}=0,
+\end{equation*}
+because the leaves below $x$ are the leaves below $x_1$ and those below $x_2$. At the output $j$ the sum is $p_x\hat y_x=\sum_iM_{ij}y_i$ for the root $x$. If column $j$ of $M$ is zero, both sides are zero.
+
+For $A\hat\pi$, the sum at an input $i$ is $\sum_j\sign(M_{ij})\cdot16H^2\abs{M_{ij}}\pi_j/(16H)=H(M\pi)_i$. At a node $x$ with parent $x'$ the sum is $-H^2p_x\pi_j+p_xH^2\pi_j=0$. At a root $x$ it is $-H^2p_x\pi_j+p_xH^2\pi_j=0$.
+
+(d) By \Cref{lem:tree}(b) and since a row of $M$ has at most $L$ nonzero entries, $\norm{\hat y}_1\le H\norm y_1+7L\norm y_1\le8H^2\norm y_1$. By \Cref{lem:tree}(c) and since columns of $M$ have absolute sum at most $\mu$, $\norm{\hat\pi}_1\le H^2\norm\pi_1(1+16\cdot28\mu)\le\frac{17}{16}H^2\norm\pi_1$.
+\end{proof}
+
+\subsection{Two sums over neighbors}\label{sec:tworule}
+
+We store one real number for each position and call it the \emph{display} of the position. The displays form a vector $\nu$ with a part on the rows of $A$ and a part on the columns of $A$.
+
+\begin{definition}[Local rule]\label{def:local}
+For a vector on the positions, the superscripts $\mathrm R$ and $\mathrm C$ denote its parts on the rows and on the columns of $A$. For a vector $\nu$ on the positions let
+\begin{equation*}
+ \mathcal S=\begin{pmatrix}0&A\\-A^\top&0\end{pmatrix}\qquad\text{and}\qquad\mathcal L(\nu)=\mathcal S\nu+\hat r,
+\end{equation*}
+where $\hat r$ equals $r$ on the outputs and is zero on all other positions. The \emph{proposals} are vectors $U$ and $W$ on the positions with $U+W=\nu+\mathcal L(\nu)$. At an input $i$ let $z_i=(\nu+\mathcal L(\nu))_i/H$ and take $U_i=Hu_i(z_i)$ and $W_i=Hw_i(z_i)$ by the row rule. At all other positions take $W=0$. The \emph{ideal rates} are $F=\mathcal L(U)-W$.
+\end{definition}
+
+So $U$ and $W$ need one sum over the neighbors of each position in $A$, and $F$ needs a second one. The next two lemmas explain why these rates are useful. The first one says that $F$ contains exactly the two errors that we want to make small.
+
+\begin{lemma}\label{lem:residuals}
+Let $\nu$ be a vector on the positions with $z,U,F$ as in \Cref{def:local}, let $u=u(z)$ and $w=w(z)$, and let $v^*_j=U_j/H^2$ for every output $j$. For all vectors $y$ and $\pi$ on the rows and columns of $M$, with extensions $\hat y,\hat\pi$,
+\begin{equation*}
+ \hat\pi^\top F^{\mathrm C}=H^2\pi^\top(r-M^\top u)\qquad\text{and}\qquad\hat y^\top F^{\mathrm R}=H^2y^\top(Mv^*-w) .
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+On columns, $W=0$ and $F^{\mathrm C}=-A^\top U^{\mathrm R}+\hat r^{\mathrm C}$. By \Cref{lem:extend}(c), $\hat\pi^\top F^{\mathrm C}=-(A\hat\pi)^\top U^{\mathrm R}+\hat\pi^\top\hat r^{\mathrm C}=-H(M\pi)^\top(Hu)+H^2\pi^\top r$. On rows, $F^{\mathrm R}=AU^{\mathrm C}-W^{\mathrm R}$. By \Cref{lem:extend}(c), $\hat y^\top F^{\mathrm R}=(A^\top\hat y)^\top U^{\mathrm C}-\hat y^\top W^{\mathrm R}=(M^\top y)^\top(H^2v^*)-H^2y^\top w$.
+\end{proof}
+
+The second lemma says that moving along $F$ brings the displays closer to an extended witness, up to the term $J$. It also shows why we evaluate the sums twice. The second evaluation, at the proposals $U$, produces the extra term $\frac12\norm F_2^2$. This term later pays for the errors of rarely updated displays and for the number of updates.
+
+\begin{lemma}\label{lem:key}
+Let $(u_*,\pi)$ be a witness, and let $\zeta=(\hat u_*,\hat\pi)$ be the vector on the positions formed by the two extensions. Then $\norm\zeta_1\le18H^2D$. For every vector $\nu$ on the positions, with $z$ and $F$ from \Cref{def:local},
+\begin{equation*}
+ (\zeta-\nu)^\top F\ge H^2J(z)+\tfrac12\norm F_2^2 .
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+The norm bound follows from \Cref{lem:extend}(d), since $\norm{u_*}_1\le2D$ and $\norm\pi_1\le D$ by \Cref{def:witness}.
+
+Let $\Delta=U-\nu$. The matrix $\mathcal S$ is skew-symmetric, so $x^\top\mathcal Sx=0$ for every vector $x$. Its norm is the norm of $A$, which is at most $1/4$ by \Cref{lem:extend}(b). From $U+W=\nu+\mathcal L(\nu)$ we get $\Delta=\mathcal L(\nu)-W$. So $F=\mathcal L(\nu)+\mathcal S\Delta-W=\Delta+\mathcal S\Delta$. It follows that $\Delta^\top F=\norm\Delta_2^2$ and $\norm F_2^2=\norm\Delta_2^2+\norm{\mathcal S\Delta}_2^2\le2\norm\Delta_2^2$.
+
+Next we compute $\mathcal L(\zeta)$. By \Cref{lem:extend}(c), its row part is $A\hat\pi$, which equals $HM\pi$ on the inputs and is zero elsewhere. Its column part is $-A^\top\hat u_*+\hat r^{\mathrm C}$, which is zero because $M^\top u_*=r$. Since $\mathcal L(U)-\mathcal L(\zeta)=\mathcal S(U-\zeta)$ is orthogonal to $U-\zeta$,
+\begin{equation*}
+ (\zeta-U)^\top F=(\zeta-U)^\top(\mathcal L(U)-W)=(\zeta-U)^\top(\mathcal L(\zeta)-W)=(U-\zeta)^\top(W-\mathcal L(\zeta)) .
+\end{equation*}
+Outside the inputs $W-\mathcal L(\zeta)$ is zero. At an input $i$ the two factors are $H(u_i-u_{*,i})$ and $H(w_i-(M\pi)_i)$. So the product is $H^2J(z)$. Adding $\Delta^\top F$ gives $(\zeta-\nu)^\top F=H^2J(z)+\norm\Delta_2^2\ge H^2J(z)+\frac12\norm F_2^2$.
+\end{proof}
+
+\subsection{The trajectory}\label{sec:trajectory}
+
+Now we let the displays change with time. If we moved $\nu$ itself with rate $F$, a comparison with $\zeta$ would involve the Euclidean norm of $\zeta$, which can be much larger than we can afford. We only control $\norm\zeta_1$. For this reason each position has a \emph{memory} that moves with rate $F$, and the display is about exponential in the memory. This is the same idea as in the multiplicative weights method~\cite{AHK2012}, applied to signed numbers.
+
+\begin{definition}[Parameters and display function]\label{def:display}
+Let
+\begin{equation*}
+ \ell=256h,\qquad R=2^\ell,\qquad\rho=\frac\eps{256},\qquad T=\up{1024\,\ell/\eps} .
+\end{equation*}
+The \emph{display function} $\beta$ is the odd function with $\beta(x)=\min\{R,\,2^{\lfloor x\rfloor}(1+x-\lfloor x\rfloor)-1\}$ for $x\ge0$. Its integral is $\Phi(x)=\int_0^x\beta(\xi)\,d\xi$.
+\end{definition}
+
+The function $\beta$ is a piecewise linear version of $2^x-1$, capped at $R$. It maps dyadic numbers to dyadic numbers.
+
+\begin{lemma}\label{lem:display}
+The function $\beta$ is continuous and nondecreasing, $\abs\beta\le R$, and $\abs{\beta(x)}\ge R-1$ for $\abs x\ge\ell$. If $\abs{x-\omega}\le1$, then $1+\abs{\beta(x)}\le2(1+\abs{\beta(\omega)})$, and every slope of $\beta$ between $\omega$ and $x$ is at most $2(1+\abs{\beta(\omega)})$.
+\end{lemma}
+
+\begin{proof}
+Let $\psi(x)=2^{\lfloor x\rfloor}(1+x-\lfloor x\rfloor)$ for $x\ge0$. This function is continuous and increasing with $\psi(x+1)=2\psi(x)$, and its slope at $x$ is $2^{\lfloor x\rfloor}\le\psi(x)$. This gives the first sentence, since $\psi(\ell)=R$.
+
+Let $\abs{x-\omega}\le1$. If $x$ and $\omega$ have the same sign, then $\abs x\le\abs\omega+1$, so $\psi(\abs x)\le2\psi(\abs\omega)$. The cap keeps this relation, since $1+\abs{\beta(x)}=\min(R+1,\psi(\abs x))$. If they have different signs, then $\abs x\le1$ and $1+\abs{\beta(x)}\le2$. The slope of $\beta$ at $x$ is at most $\psi(\abs x)=1+\abs{\beta(x)}$ below the cap and zero above it. So the bound on the slopes follows from the first bound.
+\end{proof}
+
+The process below runs over the time interval $[0,T]$. It uses rounded values, and it adds a small pull toward zero to the rates. The pull is what makes $\norm{\bar v}_1$ small.
+
+\begin{definition}[Rounded rates]\label{def:rounded}
+Let $\nu$ be a vector of displays, and let $z$ and $U,W,F$ be as in \Cref{def:local}. Let $\tilde r$ be a vector of multiples of $\rho$ with $\norm{\tilde r-\hat r}_\infty\le\rho$ that is zero wherever $\hat r$ is zero by definition, that is, on all positions other than the outputs. At each input $i$ let $\tilde U_i$ be a multiple of $\rho$ with $\abs{\tilde U_i-U_i}\le\rho$, and let $\tilde W_i=Hz_i-\tilde U_i$. At all other positions let $\tilde U=\nu+\mathcal S\nu+\tilde r$ and $\tilde W=0$. The \emph{memory rates} are
+\begin{equation*}
+ \varrho=\bigl(\mathcal S\tilde U+\tilde r-\tilde W,\text{ rounded to nearest multiples of }\rho\bigr)-\tfrac{65}{64}\,\eps\sign(\nu),
+\end{equation*}
+where $\sign(0)=0$.
+\end{definition}
+
+\begin{lemma}\label{lem:pull}
+For every $\nu$ we have $\nu^\top(\varrho-F)\le-\eps\norm\nu_1$ and $\norm{\varrho-F}_\infty\le\frac{33}{32}\eps$. Also $\norm\varrho_2^2\le2\norm F_2^2+32\eps^2H^2D$. If $\norm\nu_\infty\le R$ and $\norm r_\infty\le2D$, then $\norm\varrho_\infty<R^2$.
+\end{lemma}
+
+\begin{proof}
+The vectors $\tilde U$ and $U$ differ only on inputs and outputs, and by at most $\rho$ there. The vectors $\tilde W$ and $W$ differ only on inputs, and by at most $\rho$. In \Cref{def:enlarged}, an input or an output is joined only to nodes. So the sum $\mathcal S\tilde U$ at an input or output is exact, and there only $\tilde W$ or $\tilde r$ contributes an error, of at most $\rho$. The sum at a node contains at most one inexact entry of $\tilde U$, with a coefficient of magnitude at most $1/16$. With the final rounding, every rate before the pull differs from $F$ by at most $4\rho=\eps/64$. The pull is $65\eps/64$ toward zero. So $\nu_i(\varrho_i-F_i)\le\abs{\nu_i}(\eps/64-65\eps/64)=-\eps\abs{\nu_i}$, and $\abs{\varrho_i-F_i}\le66\eps/64$. By \Cref{lem:extend}(a) there are at most $6H^2D$ positions. So $\norm\varrho_2^2\le2\norm F_2^2+2\cdot6H^2D(\frac{33}{32}\eps)^2\le2\norm F_2^2+32\eps^2H^2D$.
+
+For the last claim, a row of $\mathcal S$ has absolute sum at most $\max(L/(16H),3/16)\le H$. So $\abs{\nu+\mathcal L(\nu)}\le(1+H)R+2D\le3HR$. By the bound $\abs u\le1+\abs z$ for row rules, $\abs{U}\le H+3HR\le4HR$ and $\abs W\le7HR$. Then $\abs F\le H\cdot4HR+2D+7HR\le12H^2R$, and $12H^2R+2\eps<R^2$ because $H^2<4L\le4N$ and $R=N^{256}$.
+\end{proof}
+
+\begin{definition}[Trajectory]\label{def:trajectory}
+In this definition and from now on, $i$ can be any position, unless we call it an input or a row of $M$. Every position $i$ has a memory $m_i(t)$, a \emph{saved value} $\omega_i$, and the display $\nu_i=\beta(\omega_i)$. All memories and saved values are zero at time $0$. At any time the memories move with the rates $\varrho$ of \Cref{def:rounded} for the current displays. Times at which something is saved are multiples of $R^{-4}$. If position $i$ was last saved at time $t_i$, or if $t_i=0$ and it was never saved, then it is saved again at the first multiple $t>t_i$ of $R^{-4}$ with
+\begin{equation*}
+ \abs{m_i(t)-\omega_i}\ge\frac1{256}\qquad\text{or}\qquad(t-t_i)(1+\abs{\nu_i})\ge\frac1{256} .
+\end{equation*}
+Saving means that $\omega_i$ is set to $m_i(t)$ and the display is updated. The process stops at time $T$. The save times of $i$ cut $[0,T]$ into the \emph{save intervals} of $i$. We write $z(t)$ and $F(t)$ for the vectors $z$ and $F$ of \Cref{def:local} that belong to the displays $\nu(t)$ at time $t$.
+\end{definition}
+
+\begin{lemma}\label{lem:interval}
+Suppose $\norm r_\infty\le2D$. Let $i$ be a position. Consider a time interval in $[0,T]$ that starts at time $0$ or at a save of $i$, and that ends at a multiple of $R^{-4}$ no later than the next save of $i$, if there is one. Let $\omega$ and $\nu_i=\beta(\omega)$ be the saved value and the display of $i$ during this interval, and let $x=\int\varrho_i\,dt$ be the change of its memory during the interval. Then
+\begin{equation*}
+ \Phi(\omega+x)-\Phi(\omega)\le\int\Bigl(\nu_i\varrho_i+\frac{\varrho_i^2}{32}\Bigr)dt .
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+If the interval has length zero, both sides are zero. Otherwise neither condition for saving holds one tick of length $R^{-4}$ before the end of the interval. During one tick the memory moves by less than $R^2\cdot R^{-4}$ by \Cref{lem:pull}. So $\abs x\le1/256+R^{-2}\le1/128$, and the length of the interval times $1+\abs{\nu_i}$ is at most $1/256+(1+R)R^{-4}\le1/128$.
+
+The derivative of $\Phi$ is $\beta$, and by \Cref{lem:display} the slope of $\beta$ between $\omega$ and $\omega+x$ is at most $2(1+\abs{\nu_i})$. So $\Phi(\omega+x)-\Phi(\omega)\le\nu_ix+(1+\abs{\nu_i})x^2$. By the Cauchy--Schwarz inequality, $x^2$ is at most the length of the interval times $\int\varrho_i^2\,dt$. Hence $(1+\abs{\nu_i})x^2\le\frac1{128}\int\varrho_i^2\,dt$.
+\end{proof}
+
+\subsection{The potential argument}\label{sec:potential}
+
+We now add up the bounds for all positions and all intervals.
+
+\begin{proposition}\label{prop:area}
+Let $(u_*,\pi)$ be a witness, and let $J(t)=J(z(t))$ be the number of \Cref{def:witness} for this witness. For every multiple $t_0\in[0,T]$ of $R^{-4}$, the trajectory of \Cref{def:trajectory} satisfies
+\begin{equation*}
+ \frac R2\pos{\norm{m(t_0)}_\infty-\ell}+\int_0^{t_0}\Bigl(H^2J(t)+\eps\norm{\nu(t)}_1+\frac14\norm{F(t)}_2^2\Bigr)dt\le20(\ell+\eps T)H^2D .
+\end{equation*}
+\end{proposition}
+
+\begin{proof}
+A witness implies $\norm r_\infty=\norm{M^\top u_*}_\infty\le2D\mu\le D/2$. So \Cref{lem:pull,lem:interval} apply. For every position, the saves before time $t_0$ cut $[0,t_0]$ into intervals as in \Cref{lem:interval}. Let $m=m(t_0)$, and let $\zeta$ be the vector of \Cref{lem:key}.
+
+\emph{Lower bound.} The function $\Phi$ is nonnegative, and its slope has magnitude at least $R-1$ outside $[-\ell,\ell]$. So $\Phi(m_i)\ge(R-1)\pos{\abs{m_i}-\ell}$. Also $\zeta_im_i\le\abs{\zeta_i}(\ell+\pos{\abs{m_i}-\ell})$. We have $\norm\zeta_1\le18H^2D\le72N^2<R/4$. Therefore
+\begin{equation*}
+ \sum_i\Phi(m_i)-\zeta^\top m\ge\sum_i(R-1-\abs{\zeta_i})\pos{\abs{m_i}-\ell}-\ell\norm\zeta_1\ge\frac R2\pos{\norm m_\infty-\ell}-\ell\norm\zeta_1 .
+\end{equation*}
+
+\emph{Upper bound.} All memories start at zero and $\Phi(0)=0$. Summing \Cref{lem:interval} over all positions and all these intervals and using $\zeta^\top m=\int\zeta^\top\varrho\,dt$ gives
+\begin{equation*}
+ \sum_i\Phi(m_i)-\zeta^\top m\le\int_0^{t_0}\Bigl((\nu-\zeta)^\top\varrho+\frac{\norm\varrho_2^2}{32}\Bigr)dt .
+\end{equation*}
+We bound the integrand. By \Cref{lem:key,lem:pull},
+\begin{align*}
+ (\nu-\zeta)^\top\varrho&=(\nu-\zeta)^\top F+\nu^\top(\varrho-F)-\zeta^\top(\varrho-F)\\
+ &\le-H^2J-\tfrac12\norm F_2^2-\eps\norm\nu_1+\tfrac{33}{32}\eps\norm\zeta_1 .
+\end{align*}
+By \Cref{lem:pull}, the last term in the integral is at most $\frac1{16}\norm F_2^2+\eps^2H^2D$.
+
+Combining the lower and the upper bound and moving terms to the left, we get that the left side of the proposition is at most $(\ell+\frac{33}{32}\eps T)\norm\zeta_1+\eps^2H^2DT$. Since $\norm\zeta_1\le18H^2D$ and $\eps\le1/16$, this is at most $20(\ell+\eps T)H^2D$.
+\end{proof}
+
+\begin{corollary}\label{cor:area}
+Suppose there is a witness, and consider the trajectory of \Cref{def:trajectory}. Then $\norm{m(t_0)}_\infty\le\ell+1$ for every multiple $t_0\in[0,T]$ of $R^{-4}$. Moreover, for every witness and with $J(t)$ as in \Cref{prop:area},
+\begin{equation*}
+ \int_0^T\bigl(H^2J+\eps\norm\nu_1\bigr)dt\le21\eps H^2DT\qquad\text{and}\qquad
+ \int_0^T\Bigl(\eps\norm\nu_1+\frac14\norm F_2^2\Bigr)dt\le2^{15}\eps H^2DT .
+\end{equation*}
+\end{corollary}
+
+\begin{proof}
+Since $T\ge1024\ell/\eps$, we have $\ell\le\eps T/1024$. So the right side in \Cref{prop:area} is at most $21\eps H^2DT$. With $t_0=T$ this gives the first integral bound, because the other terms on the left are nonnegative. By \Cref{def:witness}, $J\ge-2^{14}\eps D$ at all times. So in \Cref{prop:area} we may drop $J$ if we add $2^{14}\eps H^2DT$ to the right side. This gives the second integral bound. It also gives $\frac R2\pos{\norm{m(t_0)}_\infty-\ell}\le2^{15}\eps H^2DT$. Since $\eps T\le2^{11}\ell$, $H^2\le4N$, $D\le N$, and $\ell=256h$, the right side is less than $R/2$. So $\norm{m(t_0)}_\infty\le\ell+1$.
+\end{proof}
+
+\subsection{The output and its accuracy}\label{sec:accuracy}
+
+\begin{definition}[Output]\label{def:output}
+Let $\bar\nu=\frac1T\int_0^T\nu\,dt$ be the averaged displays. For every output $j$, round $(\bar\nu+\mathcal S\bar\nu+\tilde r)_j$ to a nearest multiple of $\rho$ and divide by $H^2$. The result is $\bar v_j$. The \emph{row average} of the trajectory gives to each row $i$ of $M$ the finitely many values that $z_i$ takes during $[0,T]$, each with the fraction of time during which it is taken.
+\end{definition}
+
+\begin{proof}[Proof of \Cref{lem:compare}(a)]
+Suppose there is a witness. Bars denote averages over $[0,T]$, which agree with the row average of \Cref{def:output}. The vector $v^*$ of \Cref{lem:residuals} is an affine function of $\nu$, so its average is $(\bar\nu+\mathcal L(\bar\nu))_j/H^2$ at $j$. Using $\tilde r$ instead of $r$ changes this by at most $\rho$ before the division, and rounding changes it by at most $\rho/2$. So $\norm{\bar v-\overline{v^*}}_\infty\le2\rho/H^2$.
+
+\emph{Third bound.} The entry of $\mathcal S\bar\nu$ at an output $j$ is $-p_x\bar\nu_x$ for the row of the root $x$ of its tree, and $p_x\le1$. Different outputs use different roots. So
+\begin{equation*}
+ H^2\norm{\bar v}_1\le\norm{\bar\nu}_1+\norm r_1+2\rho LD\le\overline{\norm\nu_1}+H^2D .
+\end{equation*}
+Here we used that there are at most $LD$ outputs and that $\norm r_1=\norm{M^\top u_*}_1\le2D\cdot L\mu$. Together with the first bound of \Cref{cor:area}, $H^2(\overline J+\eps\norm{\bar v}_1)\le21\eps H^2D+\eps H^2D$. So $\overline J+\eps\norm{\bar v}_1\le22\eps D\le128\eps D$ for every witness.
+
+\emph{The mean rates.} Since $\int_0^T\varrho\,dt=m(T)$, \Cref{cor:area,lem:pull} give
+\begin{equation*}
+ \norm{\overline F}_\infty\le\frac{\norm{m(T)}_\infty}T+\frac{33}{32}\eps\le\frac{\ell+1}T+\frac{33}{32}\eps\le\frac{17}{16}\eps .
+\end{equation*}
+
+\emph{First bound.} Apply the first identity of \Cref{lem:residuals} with $\pi$ equal to the unit vector of a column $j$. By \Cref{lem:extend}(d), $\norm{\hat\pi}_1\le\frac{17}{16}H^2$. Averaging over time gives $H^2\abs{(r-M^\top\bar u)_j}\le\norm{\hat\pi}_1\norm{\overline F}_\infty\le(\frac{17}{16})^2\eps H^2\le\frac43\eps H^2$.
+
+\emph{Second bound.} Apply the second identity with $y$ equal to the unit vector of a row $i$. By \Cref{lem:extend}(d), $\norm{\hat y}_1\le8H^2$. So $\abs{(M\overline{v^*}-\bar w)_i}\le8\cdot\frac{17}{16}\eps$. Replacing $\overline{v^*}$ by $\bar v$ changes $(M\overline{v^*})_i$ by at most $L\mu\cdot2\rho/H^2\le2\rho$. The total is at most $64\eps$.
+\end{proof}
+
+\subsection{Running time}\label{sec:saves}
+
+It remains to simulate the trajectory. Between two saves all rates are constant, so it suffices to process the saves in order of time. \Cref{alg:numeric} does this with a heap.
+
+\begin{algorithm}[ht]
+\caption{Deterministic price calculation}\label{alg:numeric}
+\KwIn{$M$, $r$, row rules, and $\eps$ as in \Cref{lem:compare}.}
+\KwOut{The vector $\bar v$ of \Cref{def:output}, or failure.}
+compute $\tilde r$ (\Cref{def:rounded}), and \Return failure if $\norm{\tilde r}_\infty>D$\;
+build the column trees and the matrix $A$ (\Cref{def:tree,def:enlarged})\;
+set all memories and saved values to zero and compute $\nu+\mathcal S\nu+\tilde r$, $\tilde U$, $\tilde W$, $\mathcal S\tilde U+\tilde r-\tilde W$, and $\varrho$ (\Cref{def:rounded})\;
+put the next save time of every position into a heap, assuming that its rate stays constant\;
+\While{the least time $t$ in the heap is less than $T$}{
+ let $I$ be the set of all positions with save time $t$\;
+ bring the memories of all positions within distance two of $I$ in $A$ up to time $t$ with their old rates\;
+ \lIf{one of these memories exceeds $\ell+1$ in magnitude, or more than $2^{24}H^2DT$ saves were made}{\Return failure}
+ save all positions in $I$ and add the finished parts of $\int\nu\,dt$\;
+ update $\nu+\mathcal S\nu+\tilde r$ at $I$ and at the neighbors of $I$ in $A$, then $\tilde U,\tilde W$ where their arguments changed, then $\mathcal S\tilde U+\tilde r-\tilde W$ at these positions and at their neighbors in $A$, then $\varrho$\;
+ recompute the save times of $I$ and of all positions whose rate changed\;
+}
+close all integrals at time $T$ and \Return $\bar v$\;
+\end{algorithm}
+
+\begin{proof}[Proof of \Cref{lem:compare}(b)]
+\emph{Number of saves.} First suppose that there is a witness. Every save before time $T$ ends a save interval of its position $i$ in which one of the two conditions of \Cref{def:trajectory} was met. So $\int(1+\abs{\nu_i}+\abs{\varrho_i})\,dt\ge1/256$ over this interval. We use $\abs{\varrho_i}\le1+\varrho_i^2$ and sum over all positions and intervals. The number of saves is at most
+\begin{equation*}
+ 256\int_0^T\bigl(2\cdot6H^2D+\norm\nu_1+\norm\varrho_2^2\bigr)dt\le256\,\bigl(12+2^{15}+2^{14}+1\bigr)H^2DT\le2^{24}H^2DT .
+\end{equation*}
+Here $\int\norm\nu_1dt\le2^{15}H^2DT$ by \Cref{cor:area}, and $\norm\varrho_2^2\le2\norm F_2^2+32\eps^2H^2D$ by \Cref{lem:pull}, where $\int\norm F_2^2dt\le2^{17}\eps H^2DT$ by \Cref{cor:area}. We also used $\eps\le1/16$. The algorithm reports failure when the number of saves exceeds this bound or when a memory exceeds $\ell+1$ in magnitude. By \Cref{cor:area} neither happens if a witness exists. So the algorithm then follows the trajectory to its end and returns $\bar v$. In every case it processes at most $2^{24}H^2DT$ saves plus those of the last step.
+
+\emph{Work per save.} Consider the bipartite graph whose vertices are the positions and whose edges are the nonzero entries of $A$. By \Cref{lem:extend}(a), every column has degree at most three and every row has degree at most $L+1$. So from any position there are only $O(L)$ walks of length at most two. A new display changes the first sum at its position and its neighbors. The changed proposals change the second sum at distance at most two. So each save causes $O(L)$ changes of sums, evaluations of row rules, changes of rates, and changes of save times. If several positions are saved at the same time, the number of changes is at most the sum of these bounds.
+
+An evaluation of a row rule takes $O(\tau)$ word operations. Indeed, $H<2\sqrt L$, so an error of $\eps/(1024\sqrt L)$ in $u_i(z_i)$ causes an error of at most $\rho/2$ in $Hu_i(z_i)$, and rounding to a multiple of $\rho$ adds at most $\rho/2$. The next save time of a position with display $\nu_i$ is the smaller of two times. The first is $t_i$ plus $1/(256(1+\abs{\nu_i}))$. The second is the time at which $m_i-\omega_i$ reaches $\sign(\varrho_i)/256$ at the current rate, if $\varrho_i\ne0$. Both are rounded up to the time grid, and each needs one division, which takes $O(h)$ word operations. For this the algorithm stores with each memory the last time at which it was updated. If the rate of a position outside $I$ changes at time $t$, then its old save time was later than $t$. So neither condition is met at time $t$, and its new save time is again later than $t$. A heap operation needs $O(\log(H^2D))=O(h)$ comparisons. So one save takes $O(L\tau)$ word operations, since $\tau\ge h$. In total this is
+\begin{equation*}
+ O(H^2DT\cdot L\tau)=O\Bigl(LD\cdot\frac h\eps\cdot L\tau\Bigr)=O\Bigl(\frac{DL^2h\tau}\eps\Bigr) .
+\end{equation*}
+
+\emph{Size of numbers.} The rates $\varrho$ are multiples of $\rho$ and the times are multiples of $R^{-4}$. So memories and saved values are multiples of $\rho R^{-4}$. By \Cref{def:display}, displays are multiples of $\rho R^{-4}$ too. Displays are at most $R$ in magnitude, and times are at most $T$. The entries of $A$ are signed powers of two with exponents of magnitude $O(h)$, since the entries of $M$ have $O(h)$ bits. So all sums, and all arguments $z_i$, are dyadic numbers with $O(h)$ bits. The algorithm compares a memory with $\ell+1$ before it computes the power of two for a new display.
+
+\emph{Start and end.} If $r$ is given up to an error of $\eps/512=\rho/2$, then rounding to nearest multiples of $\rho$ gives a valid $\tilde r$. If a witness exists, then $\norm{\tilde r}_\infty\le D/2+\rho\le D$, so the first line does not report failure. If the algorithm passes the first line, then $\norm r_\infty\le2D$, as needed for the size bounds of \Cref{lem:pull}. The column trees have $O(LD)$ nodes. We build them with heaps, using exact sums of squares, and find each $p_x$ by comparing the mass with powers of four. This takes $O(LDh^2)$ word operations. The first values of all sums, proposals, and rates, the first save times, and the final step need $O(D\tau+LDh)$ word operations, because $A$ has $O(LD)$ nonzero entries and there are at most $D$ inputs. All this is within the bound, since $\tau\ge h$, $L\ge1$, and $1/\eps\ge16$. The output is a multiple of $\rho/H^2=\eps/(256\up{\sqrt L}^2)$ with $O(h)$ bits.
+\end{proof}

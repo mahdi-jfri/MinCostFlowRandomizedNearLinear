@@ -1,0 +1,158 @@
+% !TEX root = ../main.tex
+\section{Reciprocal Refinement}\label{sec:inter}
+
+Wice's algorithm is built around a subroutine that he calls potential refinement~\cite[Theorem~5.1]{Wice2026}. There the flow on an edge is the reciprocal of a potential difference plus an offset, and the subroutine reduces a symmetric error by a constant factor. Our main algorithm does not need this subroutine. In this appendix we show that our deterministic price calculation solves the same problem. The proof follows \Cref{sec:phase}. It is simpler in one respect, because the row rule can use an exact reciprocal pair. In \Cref{sec:tangent} we also relate the result to the convex objective in Wice's reduction~\cite[Theorems~3.1 and~4.1]{Wice2026}.
+
+\subsection{The refinement theorem}\label{sec:refine}
+
+\begin{definition}[Reciprocal flow and symmetric error]\label{def:reciprocal}
+Let a connected directed graph with incidence matrix $\Bs$ and offsets $\eta$ on its edges be given. For prices $P$ with $\eta-\Bs^\top P>0$ let $X(P)=1/(\eta-\Bs^\top P)$. Let $P_*$ be prices with $\eta-\Bs^\top P_*>0$, and let $y=X(P_*)$ and $d=\Bs y$. For $x>0$ let $j_0(x)=x+1/x-2=(x-1)^2/x$. The \emph{symmetric error} of $P$ is
+\begin{equation*}
+ J_1(P)=\sum_ej_0\Bigl(\frac{y_e}{X_e(P)}\Bigr) .
+\end{equation*}
+\end{definition}
+
+The function $j_0$ is convex on the positive numbers and satisfies $j_0(x)=j_0(1/x)$.
+
+\begin{theorem}\label{thm:refine}
+Let $h\ge64$ and $N=2^h$. In the setting of \Cref{def:reciprocal}, let $D\le N$ be a power of four that is at least the size of the graph, and let $G\in[N^{-110},D]$ be a power of four. Let $\eta$ be rational and let $P_0$ and $d$ be dyadic, all with $h^{O(1)}$ bits per entry. Suppose $\eta-\Bs^\top P_0>0$ and $J_1(P_0)\le G$, and all entries of $X(P_0)$ and $y$ lie in $[N^{-20},N^{20}]$. Given the graph, $h$, $\eta$, $d$, $P_0$, $D$, and $G$, one can compute dyadic prices $\bar P$ with $h^{O(1)}$ bits per entry in $Dh^{O(1)}$ bit operations such that, with probability at least $1-N^{-10}$, $\eta-\Bs^\top\bar P>0$ and $J_1(\bar P)<G/2048$.
+\end{theorem}
+
+Wice's bound is $J_1(\bar P)\le G/4$ with probability at least $1-h^{-6}$ in $Dh^{O(1)}$ work. His theorem also grounds the prices at a fixed vertex. This changes neither $\Bs^\top\bar P$ nor the error, so we may do the same. The bounds on $y$ are part of his setting, and our proof does not need them.
+
+\begin{definition}[Data for the refinement]\label{def:refinedata}
+In the setting of \Cref{thm:refine}, suppose the graph has at least two vertices. Let $X_0=X(P_0)$ and $t=\sqrt{G/D}$, which is a power of two with $t\le1$. Let $a_e$ be the largest power of two that is at most $X_{0,e}$. Compute the sets $S_j$ and the numbers $\kappa$ and $q$ from \Cref{cor:weights} for the weights $a$, with $c=21$. Let $V_j=2^{16}\up{a(\partial S_j)}$, and let $M$ be the test matrix of \Cref{def:tests}. Let
+\begin{equation*}
+ Q=2^{20}q,\qquad\alpha=2^{-16},\qquad\delta=2^{-21},\qquad\eps=\frac\delta{128Q},\qquad r_j=\frac{(d-\Bs X_0)(S_j)}{tV_j} .
+\end{equation*}
+The \emph{reciprocal rule} of an edge maps a real number $z$ to the pair
+\begin{equation*}
+ u=\frac{x-X_0}{ta},\qquad w=\frac a{tQ}\Bigl(\frac1{X_0}-l\Bigr),\qquad\text{with }l=\frac1x,
+\end{equation*}
+where $x>0$ is the number for which $u+w=z$. \Cref{lem:reciprocal} shows that it exists.
+
+Finally, run the algorithm of \Cref{lem:compare} on $M$, $r$, the reciprocal rules, and $\eps$, with $2D$ in place of $D$ and $256h$ in place of $h$. If it returns a vector $\bar v$, let $\bar\pi=(1-\alpha)tQ\bar v$ and $\bar P=P_0+\sum_j(\bar\pi_j/V_j)\ind{S_j}$.
+\end{definition}
+
+\begin{lemma}\label{lem:reciprocal}
+The number $x$ in \Cref{def:refinedata} exists and is unique, and the reciprocal rule is a row rule. Let $u_*=(y-X_0)/(ta)$ and $q_*=a(1/X_0-1/y)/t$. Then $M^\top u_*=r$ and $q_*=a\,\Bs^\top(P_*-P_0)/t$, and $\norm{u_*}_1\le4D$, $\norm{q_*}_1\le2D$, and $\sum_ey_e/X_{0,e}\le3D$. For every edge and every $z$,
+\begin{equation*}
+ t^2Q(u-u_*)\Bigl(w-\frac{q_*}Q\Bigr)=j_0(yl) .
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+Both $u$ and $w$ increase with $x$, and their sum increases from $-\infty$ to $\infty$ on the positive numbers. So $x$ exists and is unique. Both $u$ and $w$ are zero at $x=X_0$, so they always have the same sign. Hence $\abs u\le\abs z$, and the rule is a row rule.
+
+By \Cref{def:reciprocal}, $1/X_0=\eta-\Bs^\top P_0$ and $1/y=\eta-\Bs^\top P_*$. This gives the formula for $q_*$. The entry of $M^\top u_*$ at $S_j$ is $(\Bs(y-X_0))(S_j)/(tV_j)=r_j$, since $\Bs y=d$.
+
+For the norms, $\abs{y_e/X_{0,e}-1}=\sqrt{j_0(y_e/X_{0,e})}\sqrt{y_e/X_{0,e}}$ by the definition of $j_0$. The graph has at most $D$ edges, so $\sum_e(y_e/X_{0,e}+X_{0,e}/y_e)=J_1(P_0)+\sum_e2\le G+2D\le3D$. Since $X_{0,e}/2<a_e\le X_{0,e}$, the Cauchy--Schwarz inequality gives
+\begin{equation*}
+ \norm{u_*}_1\le\frac2t\sum_e\Bigl\lvert\frac{y_e}{X_{0,e}}-1\Bigr\rvert\le\frac{2\sqrt{3DG}}t=2\sqrt3\,D\le4D .
+\end{equation*}
+In the same way, $\norm{q_*}_1\le\frac1t\sum_e\abs{1-X_{0,e}/y_e}\le\sqrt{3DG}/t\le2D$.
+
+Finally, $u-u_*=(x-y)/(ta)$ and $w-q_*/Q=a(1/y-l)/(tQ)$. So the left side of the last formula is $(x-y)(1/y-1/x)=(x-y)^2/(xy)=j_0(y/x)=j_0(yl)$.
+\end{proof}
+
+\begin{lemma}\label{lem:refinestep}
+In the setting of \Cref{def:refinedata} and with $q_*$ from \Cref{lem:reciprocal}, suppose that the sets $S_j$ satisfy the last claim of \Cref{cor:weights} for every $\chi$. Then there is a vector $\pi_*$ with $M\pi_*=q_*$ and $\norm{\pi_*}_1\le QD$, the algorithm of \Cref{lem:compare} returns a vector $\bar v$, and the prices $\bar P$ satisfy $X(P_0)(\eta-\Bs^\top\bar P)\ge\frac{15}{16}\alpha$ on every edge and $J_1(\bar P)<G/2048$.
+\end{lemma}
+
+\begin{proof}
+For $\chi=(P_*-P_0)/t$, \Cref{cor:weights} gives a vector which we multiply by $V_j/a(\partial S_j)\le2^{17}$ in every coordinate $j$. By \Cref{lem:reciprocal}, the result is a vector $\pi_*$ with $M\pi_*=q_*$ and $\norm{\pi_*}_1\le2^{17}q\cdot2D\le QD$.
+
+We check the hypotheses of \Cref{lem:compare}. The matrix $M$ has at most $D$ rows and at most $2D$ columns. By \Cref{cor:weights} its rows have at most $L=2\kappa$ nonzero entries. Since $\kappa\le88h$ and $Q=2^{70}\kappa^6$, both $L\le2^{256h}$ and $\eps=2^{-28}/Q\ge2^{-1024h}$ hold. By \Cref{lem:reciprocal}, the pair $(u_*,\pi_*/Q)$ satisfies the norm conditions of a witness. The numbers $J(z)$ are nonnegative, since every row contributes $j_0(yl)/(t^2Q)\ge0$. So it is a witness. By \Cref{lem:compare}(a) the algorithm returns a vector $\bar v$, and there is a row average such that
+\begin{equation}\label{eq:refinebounds}
+ \sum_e\overline{j_0(y_el_e)}=t^2Q\,\overline J\le t^2Q\cdot128\eps\cdot2D=2\delta G\qquad\text{and}\qquad
+ \Bigl\lVert\frac{X_0}aQ(\bar w-M\bar v)\Bigr\rVert_\infty\le128Q\eps=\delta .
+\end{equation}
+
+\emph{The new prices.} By \Cref{def:tests}, $\eta-\Bs^\top\bar P=1/X_0-(M\bar\pi)/a$. By \Cref{def:refinedata}, $tQ\bar w/a=1/X_0-\bar l$. Let $\zeta=-(1-\alpha)(X_0/a)Q(\bar w-M\bar v)/\alpha$. Then
+\begin{equation}\label{eq:newdenominator}
+ \eta-\Bs^\top\bar P=\frac1{X_0}-(1-\alpha)\Bigl(\frac1{X_0}-\bar l\Bigr)+\frac{(1-\alpha)tQ}a(\bar w-M\bar v)=(1-\alpha)\bar l+\alpha\,\frac{1-t\zeta}{X_0} .
+\end{equation}
+By \eqref{eq:refinebounds}, $\norm\zeta_\infty\le\delta/\alpha=2^{-5}\le1/16$. Since $t\le1$ and $\bar l>0$, this gives $X_0(\eta-\Bs^\top\bar P)\ge\alpha(1-t\zeta)\ge\frac{15}{16}\alpha$.
+
+\emph{The error.} We have $J_1(\bar P)=\sum_ej_0(y_e(\eta-\Bs^\top\bar P)_e)$. Let $\omega=y/X_0$. By \eqref{eq:newdenominator} and convexity of $j_0$,
+\begin{equation*}
+ J_1(\bar P)\le(1-\alpha)\sum_e\overline{j_0(y_el_e)}+\alpha\sum_ej_0\bigl(\omega_e(1-t\zeta_e)\bigr) .
+\end{equation*}
+The first sum is at most $2\delta G$ by \eqref{eq:refinebounds}. For the second sum we use, for $\abs s\le1/16$ and $x>0$,
+\begin{equation*}
+ j_0(x(1-s))=\frac{(x-1-xs)^2}{x(1-s)}\le\frac{16}{15}\cdot\frac{2(x-1)^2+2x^2s^2}x\le3\bigl(j_0(x)+xs^2\bigr) .
+\end{equation*}
+The sum of $j_0(\omega_e)$ is $J_1(P_0)\le G$, and $\sum_e\omega_e\le3D$ by \Cref{lem:reciprocal}. So the second sum is at most $3(G+3Dt^2/256)\le4G$. In total, $J_1(\bar P)\le(2\delta+4\alpha)G=(2^{-20}+2^{-14})G<G/2048$.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{thm:refine}]
+If the graph has one vertex, then $\Bs=0$ and $J_1(P_0)=0$, and we return $P_0$. Otherwise we compute $\bar P$ as in \Cref{def:refinedata}. The weights $a$ are powers of two in $[N^{-20},N^{20}]$. So \Cref{cor:weights} applies, and with probability at least $1-N^{-10}$ its last claim holds for every $\chi$. In this case \Cref{lem:refinestep} gives the claimed properties of $\bar P$. It remains to bound the work.
+
+ The rule of an edge asks for the positive root of a quadratic equation, since $u+w=z$ is equivalent to
+\begin{equation*}
+ x-\frac{a^2}{Qx}=X_0+taz-\frac{a^2}{QX_0} .
+\end{equation*}
+The coefficients are rational with $h^{O(1)}$ bits and have magnitude $2^{O(h)}$, and $ta\ge2^{-O(h)}$. So $u$ can be computed to the precision required by \Cref{lem:compare}(b) with one square root in $h^{O(1)}$ bit operations. Every vertex and every edge contributes to $O(h)$ entries of $r$. So the entries of $r$ have $O(Dh)$ rational summands in total. A single entry $r_j$ has at most one summand for every vertex and every edge, which is at most $D$. We round each summand to a multiple of $\eps/(1024D)$, which gives every $r_j$ up to an error of $\eps/512$. This spacing is a power of two that is at least $2^{-O(h)}$. By \Cref{lem:reciprocal}, $\norm r_\infty=\norm{M^\top u_*}_\infty\le4D$, so the rounded entries have $O(h)$ bits. Now $\tau=h^{O(1)}$ in \Cref{lem:compare}(b), and $L=O(h)$ and $1/\eps=h^{O(1)}$. With words of $\Theta(h)$ bits, the calculation takes $Dh^{O(1)}$ bit operations. The numbers $1-\alpha$, $t$, $Q$, and $\bar v_j$ are dyadic with $O(h)$ bits, $V_j$ is a power of two with $O(h)$ bits, and every vertex lies in $O(h)$ sets. So $\bar P$ is dyadic with $h^{O(1)}$ bits per entry. If the calculation reports failure, return $P_0$.
+\end{proof}
+
+\subsection{Objective gap and tangent error}\label{sec:tangent}
+
+Wice obtains potential refinement from a convex objective $f$ on cut coordinates. He shows that the symmetric error is controlled by the sum of an objective gap and a tangent error with respect to a comparison point $U$~\cite[Theorem~3.1]{Wice2026}, and his stochastic method makes this sum at most $G/64$~\cite[Theorem~4.1]{Wice2026}. We show that the output of our calculation has the same property.
+
+\begin{definition}[Objective in cut coordinates]\label{def:objective}
+In the setting of \Cref{def:refinedata} and \Cref{lem:reciprocal}, for a vector $v$ on the tests let $P(v)=P_0+\sum_j(v_j/V_j)\ind{S_j}$ and $p(v)=(X_0/a)Mv$. On the domain $\{v:p(v)<\one\}$ let
+\begin{equation*}
+ f(v)=-\sum_e\ln(1-p_e(v))-d^\top(P(v)-P_0) .
+\end{equation*}
+Assume that there is a vector $\pi_*$ with $M\pi_*=q_*$, and fix one. Let $v_*=t\pi_*$, $\sigma=2^{-22}h^{-12}$, and $U=(1-\sigma)v_*$. If $\pi_*$ is the vector of \Cref{lem:refinestep}, then $\norm U_1\le\norm{v_*}_1\le tQD=Q\sqrt{DG}$. For $v$ in the domain let $D_f(U,v)=f(U)-f(v)-\nabla f(v)^\top(U-v)$.
+\end{definition}
+
+Here $p_e(v)=X_{0,e}(\Bs^\top(P(v)-P_0))_e$, so $1-p(v)=X_0/X(P(v))$. The domain consists of the vectors for which all denominators are positive. The prices $P(v_*)$ and $P_*$ differ by a constant, so $1-p(v_*)=X_0/y$. The function $f$ is convex, and its minimum is at $v_*$, because the net inflows $\Bs X(P(v_*))$ equal $d$. Wice's objective has an additional penalty term, which is zero together with its derivative wherever $p\le1-\sigma$ holds on every edge~\cite[Section~3.3]{Wice2026}. His $\sigma$ has the same value. The next theorem shows that the penalty is zero at both points that matter.
+
+\begin{theorem}\label{thm:tangent}
+In the setting of \Cref{def:objective}, the following holds.
+\begin{enumerate}[label=(\alph*)]
+\item We have $f(0)-f(v_*)\le G$ and $f(U)-f(v_*)\le\sigma G$.
+\item For every $v$ in the domain, $J_1(P(v))\le3\bigl(f(v)-f(v_*)+D_f(U,v)\bigr)$.
+\item Suppose the sets $S_j$ satisfy the last claim of \Cref{cor:weights} for every $\chi$. Then the vector $\bar\pi$ of \Cref{def:refinedata} satisfies $f(\bar\pi)-f(v_*)+D_f(U,\bar\pi)\le G/64$, and $p(\bar\pi)\le1-\sigma$ and $p(U)\le1-\sigma$ hold on every edge.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $\psi(x)=x-1-\ln x$ for $x>0$. This function is nonnegative.
+
+\emph{Formulas on one edge.} Write $p=p(v)$ and $p_*=p(v_*)$, and let $s=(1-p)/(1-p_*)$. Then $s=y/X(P(v))$, so $J_1(P(v))=\sum_ej_0(s_e)$. Since $d=\Bs y$ and $y=X_0/(1-p_*)$, we have $d^\top(P(v)-P(v_*))=\sum_e(p-p_*)_e/(1-p_*)_e=\sum_e(1-s_e)$. So
+\begin{equation}\label{eq:gapformula}
+ f(v)-f(v_*)=\sum_e\bigl(-\ln s_e-(1-s_e)\bigr)=\sum_e\psi(s_e) .
+\end{equation}
+Let $\beta=1+\sigma p_*/(1-p_*)$. Then $1-p(U)=1-(1-\sigma)p_*=(1-p_*)\beta$. The linear part of $f$ does not contribute to $D_f$, and the function $-\ln$ contributes $\ln(1-p)-\ln(1-p(U))+(1-p(U))/(1-p)-1$. So
+\begin{equation}\label{eq:tangentformula}
+ D_f(U,v)=\sum_e\psi\Bigl(\frac{\beta_e}{s_e}\Bigr) .
+\end{equation}
+We have $\beta>1-\sigma$, because $p_*/(1-p_*)=1/(1-p_*)-1>-1$.
+
+\emph{Part (a).} At $v=0$ we have $s=y/X_0$. Since $j_0(x)-\psi(x)=1/x-1+\ln x=\psi(1/x)\ge0$, \eqref{eq:gapformula} gives $f(0)-f(v_*)\le J_1(P_0)\le G$. The point $U$ is the convex combination $(1-\sigma)v_*+\sigma\cdot0$. So convexity gives the second bound.
+
+\emph{Part (b).} By \eqref{eq:gapformula} and \eqref{eq:tangentformula} it suffices to show $j_0(s)\le3(\psi(s)+\psi(\beta/s))$ on every edge. Both terms on the right are nonnegative.
+
+If $s\ge1$, then $\psi(s)\ge\frac12j_0(s)$. Both sides are zero at $s=1$, and the derivative $1-1/s$ of the left side is at least the derivative $\frac12(1-1/s)(1+1/s)$ of the right side.
+
+If $\frac12\le s\le1$, we use $-\ln s\ge2(1-s)/(1+s)$. Both sides are zero at $s=1$, and the derivative of their difference is $-(1-s)^2/(s(1+s)^2)\le0$. Then $\psi(s)\ge(1-s)(\frac2{1+s}-1)=\frac{(1-s)^2}{1+s}\ge\frac{(1-s)^2}{3s}=\frac13j_0(s)$, since $1+s\le3s$.
+
+If $s<\frac12$, then $\beta/s\ge1$, and the first case gives $\psi(\beta/s)\ge\frac12j_0(\beta/s)=(\beta-s)^2/(2s\beta)$. For $\beta>s$ the number $(\beta-s)^2/\beta$ increases with $\beta$, so it is at least $(1-\sigma-s)^2/(1-\sigma)\ge(1-s-\sigma)^2\ge(1-2\sigma)^2(1-s)^2$. The last step uses $1-s\ge\frac12$. Since $3(1-2\sigma)^2\ge2$, we get $\psi(\beta/s)\ge(1-s)^2/(3s)=\frac13j_0(s)$.
+
+\emph{Part (c).} Let $v=\bar\pi$, so that $P(v)$ is the vector $\bar P$ of \Cref{def:refinedata}. By \Cref{lem:refinestep}, $1-p=X_0(\eta-\Bs^\top\bar P)\ge\frac{15}{16}\alpha\ge\sigma$. Also $p(U)=(1-\sigma)p_*<1-\sigma$ because $p_*<1$. This is the last claim.
+
+From the definition of $\psi$, on every edge
+\begin{equation*}
+ \psi(s)+\psi\Bigl(\frac\beta s\Bigr)=s+\frac\beta s-2-\ln\beta=j_0(s)+\psi(\beta)+(\beta-1)\Bigl(\frac1s-1\Bigr) .
+\end{equation*}
+We sum the three terms over the edges. The first gives $J_1(P(v))\le G/2048$ by \Cref{lem:refinestep}. At $U$ the number $s$ equals $\beta$, so by \eqref{eq:gapformula} the second gives $f(U)-f(v_*)\le\sigma G$. For the third, $\beta-1=\sigma p_*/(1-p_*)$ and $\abs{1/s-1}=\sqrt{j_0(s)}/\sqrt s$. By the Cauchy--Schwarz inequality, its sum is at most
+\begin{equation*}
+ \sigma\Bigl(\sum_e\frac{p_{*,e}^2}{(1-p_{*,e})^2s_e}\Bigr)^{1/2}J_1(P(v))^{1/2} .
+\end{equation*}
+The number $p_*$ can have either sign, but $1-p_*=X_0/y$ is positive. We have $p_*^2/((1-p_*)^2s)=p_*^2/((1-p_*)(1-p))\le\sigma^{-1}p_*^2/(1-p_*)$. Moreover, $p_*^2/(1-p_*)=j_0(1-p_*)=j_0(X_0/y)=j_0(y/X_0)$. So the sum in the first factor is at most $J_1(P_0)/\sigma\le G/\sigma$, and the third term is at most $\sqrt{\sigma GJ_1(P(v))}\le\sqrt\sigma\,G$. Altogether the sum is at most $(2^{-11}+\sigma+\sqrt\sigma)G\le G/64$.
+\end{proof}
+
+\paragraph{Using other cuts.}
+The proofs in this appendix use only the statement of \Cref{cor:weights}. So one can also use the cuts of Wice's Lemma~3.2~\cite{Wice2026}, with his polynomial factor in place of $q$ and with $L=O(h^2)$, if $h$ is large enough that $\eps\ge2^{-1024h}$ and $L\le2^{256h}$ still hold. If $q$ is not a power of two, let $Q$ be the least power of two that is at least $2^{20}q$. The number of columns is $Dh^{O(1)}$, which is at most $L\cdot2D$ since every column is crossed by some edge. The coordinates in his normalization are $v_ja(\partial S_j)/V_j$, which are again dyadic if $v_j$ is. The prices and the objective do not change.

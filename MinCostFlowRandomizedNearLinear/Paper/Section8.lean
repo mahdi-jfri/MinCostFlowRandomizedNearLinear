@@ -1,0 +1,21 @@
+module
+
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_7
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_9
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_12
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_13
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_15
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_17
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_18
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_19
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_21
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_19_transitions
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_23
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_25
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_26
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_27
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_28
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_3
+public import MinCostFlowRandomizedNearLinear.Paper.Section8.Lemma8_29
+
+/-! The numbered results of Section 8, one file for each. -/

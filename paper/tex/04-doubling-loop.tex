@@ -1,0 +1,362 @@
+% !TEX root = ../main.tex
+\section{From a Midpoint to Exact Solutions}\label{sec:outer}
+
+In this section we reduce minimum-cost flow to one task, which is to lower a convex error by a constant factor at a fixed scale. We first add a root so that half capacity is feasible, and split every arc into two edges. Then we fix one optimum of a quadratic objective and measure all prices against it. A loop doubles the scale and changes the prices once per scale. At the end we round the amounts and the prices to integers, and they certify each other. The change of prices itself is stated as \Cref{lem:price} and proved in \Cref{sec:phase}. \Cref{sec:complete} proves the main theorem from \Cref{lem:price}, and \Cref{sec:others} lists consequences for other flow problems.
+
+\subsection{The problem and its certificates}\label{sec:certificates}
+
+\begin{definition}[Flow instance]\label{def:instance}
+A \emph{flow instance} consists of a directed multigraph on $n\ge1$ vertices with incidence matrix $B$, and integral vectors of capacities $u\ge0$ and costs $c$ on its arcs and of prescribed net inflows $b$ on its vertices. A \emph{feasible flow} is a vector $f$ on the arcs with $Bf=b$ and $0\le f\le u$. Its cost is $c^\top f$.
+\end{definition}
+
+\begin{definition}[Residual steps and certificates]\label{def:certificates}
+Let $f$ be a feasible flow of a flow instance. For every arc $i=vw$ with $f_i<u_i$ there is a \emph{residual step} from $v$ to $w$ of cost $c_i$. For every arc $i=vw$ with $f_i>0$ there is a residual step from $w$ to $v$ of cost $-c_i$. For prices $q$ on the vertices, the \emph{reduced cost} of a residual step of cost $\kappa$ from $x$ to $x'$ is $\kappa-q_{x'}+q_x$. The prices $q$ are \emph{certifying prices} for $f$ if every residual step has nonnegative reduced cost.
+
+An \emph{infeasibility certificate} is either the fact that $\sum_vb_v\ne0$, or a vertex set $A$ with $b(A)<-u(\partial^+A)$.
+\end{definition}
+
+In terms of arcs, certifying prices satisfy $c_i-q_w+q_v\ge0$ for every arc $i=vw$ with $f_i<u_i$, and $c_i-q_w+q_v\le0$ for every arc $i=vw$ with $f_i>0$. This is the standard reduced cost condition for minimum-cost flow~\cite[Chapter~9]{AMO1993}. We include the short proof that both certificates are correct.
+
+\begin{lemma}\label{lem:certificates}
+Consider a flow instance.
+\begin{enumerate}[label=(\alph*)]
+\item If a feasible flow has certifying prices, then it has minimum cost among all feasible flows.
+\item If there is an infeasibility certificate, then no feasible flow exists.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part (a), let $q$ be certifying prices for the feasible flow $f$, and let $f'$ be any feasible flow. Since $B(f'-f)=0$, we have $c^\top(f'-f)=(c-B^\top q)^\top(f'-f)$. We show that every term of the last product is nonnegative. If $f'_i>f_i$, then $f_i<u_i$, so $(c-B^\top q)_i\ge0$. If $f'_i<f_i$, then $f_i>0$, so $(c-B^\top q)_i\le0$. In both cases the term is nonnegative. Hence $c^\top f'\ge c^\top f$.
+
+For part (b), let $f$ be a feasible flow. Each column of $B$ sums to zero, so $\sum_vb_v=\sum_v(Bf)_v=0$. For a vertex set $A$, the net inflow $b(A)=(Bf)(A)$ is the flow entering $A$ minus the flow leaving $A$. The first is at least zero and the second is at most $u(\partial^+A)$. So $b(A)\ge-u(\partial^+A)$. Thus neither kind of certificate can exist when there is a feasible flow.
+\end{proof}
+
+\subsection{Making the midpoint feasible}\label{sec:midpoint}
+
+Our method needs a feasible point that is far from all bounds. Following Wice~\cite[Section~7.1]{Wice2026}, we create one by adding a root with expensive arcs. We also group parallel arcs, so that the number of arcs is polynomial in the other parameters.
+
+\begin{definition}[Augmented instance]\label{def:augmented}
+Consider a flow instance with $\sum_vb_v=0$. Its \emph{grouped instance} is obtained by removing all arcs of capacity zero and replacing all arcs with the same tail, head, and cost by one arc whose capacity is the sum of their capacities. Loops are kept. Let $m'$ be the number of arcs of the grouped instance, and let $B',u',c'$ be its incidence matrix, capacities, and costs. The \emph{augmented instance} is obtained from the grouped instance as follows. Add a new vertex $r$, the \emph{root}, with net inflow $0$. For every other vertex $v$ let $\delta_v=2b_v-(B'u')_v$, and add an arc $rv$ of capacity $1+\pos{\delta_v}$ and an arc $vr$ of capacity $1+\pos{-\delta_v}$. These $2n$ new arcs are the \emph{root arcs}. Each has cost $L_c=1+n\norm{c'}_\infty$, with $\norm{c'}_\infty=0$ if $m'=0$. The augmented instance has $n+1$ vertices and $k=m'+2n$ arcs. We write $B,u,c,b$ for its data.
+\end{definition}
+
+\begin{lemma}\label{lem:midpoint}
+In an augmented instance all capacities are positive integers, the graph is connected, and $Bu/2=b$.
+\end{lemma}
+
+\begin{proof}
+Arcs of capacity zero were removed and root arcs have capacity at least $1$, so all capacities are positive integers. Every vertex is joined to $r$, so the graph is connected. At a vertex $v\ne r$ the root arcs change the net inflow of the vector of capacities by $\pos{\delta_v}-\pos{-\delta_v}=\delta_v$. So $(Bu)_v=(B'u')_v+\delta_v=2b_v$. At the root, $(Bu)_r=-\sum_v\delta_v=-2\sum_vb_v+\sum_v(B'u')_v$. The first sum is zero by assumption and the second is zero since every column of $B'$ sums to zero. So $(Bu)_r=0=2b_r$.
+\end{proof}
+
+\begin{definition}[Parameters]\label{def:parameters}
+For an augmented instance, let $N=2^h$ be the least power of two with
+\begin{equation*}
+ N\ge2^{128}\bigl(2+n+k+\norm u_\infty+\norm c_\infty+\norm b_\infty\bigr),
+\end{equation*}
+and let $D=2^{18}k$. In particular $h>128$ and $D\le N$.
+\end{definition}
+
+Next we split every arc into two edges, as in \Cref{fig:split}. This turns the upper bounds $f\le u$ into equations.
+
+\begin{definition}[Split instance]\label{def:split}
+Consider an augmented instance and its parameters. Replace each arc $i=vw$ by a new \emph{private vertex} $p_i$ and two edges $(i,+)=p_iw$ and $(i,-)=p_iv$, both directed away from $p_i$. Let $\Bs$ be the incidence matrix of the resulting graph with $2k$ edges. The \emph{offsets} are $\eta_{i,+}=N^5c_i$ and $\eta_{i,-}=0$. The \emph{midpoint} $y^0$ has $y^0_{i,+}=y^0_{i,-}=u_i/2$. The prescribed net inflows are $d=\Bs y^0$.
+\end{definition}
+
+The split graph is connected since each arc $vw$ became a path from $v$ through $p_i$ to $w$. It has no loops, because a loop $i$ at $v$ became two parallel edges from $p_i$ to $v$. All entries of $y^0$ are at least $1/2$ by \Cref{lem:midpoint}.
+
+\begin{lemma}\label{lem:split}
+The nonnegative solutions $x$ of $\Bs x=d$ in a split instance are exactly the vectors with $x_{i,+}=f_i$ and $x_{i,-}=u_i-f_i$ for all $i$, where $f$ is a feasible flow of the augmented instance.
+\end{lemma}
+
+\begin{proof}
+The equation at $p_i$ says $x_{i,+}+x_{i,-}=u_i$, since both edges leave $p_i$ and $y^0$ satisfies the same equation. So a solution has the form $x_{i,+}=f_i$, $x_{i,-}=u_i-f_i$ for some vector $f$, and $x\ge0$ means $0\le f\le u$. At a vertex $v$ of the augmented graph, the net inflow of $x$ is
+\begin{equation*}
+ \sum_{i\text{ with head }v}f_i+\sum_{i\text{ with tail }v}(u_i-f_i)=(Bf)_v+\sum_{i\text{ with tail }v}u_i .
+\end{equation*}
+For $x=y^0$ this formula holds with $f=u/2$, and $Bu/2=b$ by \Cref{lem:midpoint}. So $d_v=b_v+\sum_{i\text{ with tail }v}u_i$. Hence the equation at $v$ holds if and only if $(Bf)_v=b_v$.
+\end{proof}
+
+\subsection{One fixed optimum}\label{sec:optimum}
+
+We now fix the point to which all prices are compared. It is the optimum of the cost plus a small quadratic term. The algorithm never computes it.
+
+\begin{lemma}[Fixed optimal pair]\label{lem:pair}
+In a split instance, let $y$ be the vector that minimizes $\eta^\top x+\norm x_2^2/2$ over all $x\ge0$ with $\Bs x=d$. This vector exists and is unique. There are prices $P_*$ on the vertices of the split graph such that the vector
+\begin{equation*}
+ g=\eta+y-\Bs^\top P_*
+\end{equation*}
+satisfies $g\ge0$ and $y_eg_e=0$ for every edge $e$. Moreover, $0\le y_e\le N$ and $0\le g_e\le N^9$ for every edge $e$.
+\end{lemma}
+
+\begin{proof}
+By \Cref{lem:split} the feasible set is compact, and it contains $y^0$. The objective is continuous and strictly convex. So $y$ exists and is unique. \Cref{lem:split} also gives $y_e\le\norm u_\infty\le N$.
+
+\emph{Prices.} Build an auxiliary directed graph on the vertices of the split graph. Each edge $e=pv$ gives an arc from $p$ to $v$ of length $\eta_e+y_e$. If $y_e>0$, it also gives an arc from $v$ to $p$ of length $-(\eta_e+y_e)$. We claim that no closed walk has negative length. Every closed walk splits into simple cycles, so it suffices to look at a simple cycle. If the cycle consists of the two arcs of one edge, its length is zero. Otherwise it uses every edge at most once. Let $\xi$ be the vector on edges that is $1$ on edges used from $p$ to $v$, $-1$ on edges used from $v$ to $p$, and $0$ elsewhere. Then $\Bs\xi=0$, and $y+t\xi\ge0$ for all small $t>0$ because $y_e>0$ wherever $\xi_e=-1$. So $y+t\xi$ is feasible for all small $t>0$. The derivative of the objective along $\xi$ at $t=0$ is $\xi^\top(\eta+y)$, which is the length of the cycle. Since $y$ is a minimizer, this derivative is nonnegative.
+
+For each vertex $v$ of the split graph let $P_*(v)$ be the least length of a walk that ends at $v$ and starts at any vertex. Removing closed walks does not increase the length, so the least length is attained by a simple path and is finite. For an edge $e=pv$ we can extend a walk ending at $p$ by the arc to $v$. So $P_*(v)\le P_*(p)+\eta_e+y_e$, which says $g_e\ge0$. If $y_e>0$, the arc from $v$ to $p$ gives $P_*(p)\le P_*(v)-\eta_e-y_e$, which says $g_e\le0$. So $g_e=0$ whenever $y_e>0$.
+
+\emph{Bound on $g$.} We have $y^\top g=0$ and $\Bs(y^0-y)=0$. Hence
+\begin{equation*}
+ (y^0)^\top g=(y^0-y)^\top g=(y^0-y)^\top(\eta+y)\le2k\cdot N\cdot2N^6\le N^8 .
+\end{equation*}
+Here we used that there are $2k$ edges, that $\abs{y^0_e-y_e}\le N$, that $\abs{\eta_e+y_e}\le N^6+N\le2N^6$, and that $4k\le N$. Every entry of $y^0$ is at least $1/2$ and $g\ge0$, so $g_e\le2N^8\le N^9$ for every edge $e$.
+\end{proof}
+
+From now on, $y$, $P_*$, and $g$ always denote the objects of \Cref{lem:pair} for the split instance at hand. They depend only on the instance.
+
+\subsection{The error of a price vector}\label{sec:error}
+
+The algorithm stores prices $P$ on the vertices of the split graph. At a scale $\gamma$ the negative part of the scaled reduced cost is read as a flow amount, and $\gamma y$ is the amount that we would like to see.
+
+\begin{definition}[Scaled reduced costs and error]\label{def:error}
+Consider a split instance with the vectors $y$ and $g$ of \Cref{lem:pair}, prices $P$ on its vertices, and a scale $\gamma>0$. The \emph{scaled reduced costs} are $s=\gamma(\eta-\Bs^\top P)$. For a real number $s$ let
+\begin{equation*}
+ F(s)=\pos{-s}+\frac1{1+\pos s} .
+\end{equation*}
+For an edge $e$ and a real number $s$, the \emph{error} of $s$ on $e$ at scale $\gamma$ is
+\begin{equation}\label{eq:error}
+ E_{\gamma,e}(s)=\bigl(\pos{-s}-Y_e\bigr)^2+2Y_e\pos s+Z_eF(s),\qquad\text{with }Y=\gamma y\text{ and }Z=\gamma g .
+\end{equation}
+For a vector $s$ on the edges let $E_\gamma(s)=\sum_eE_{\gamma,e}(s_e)$. Prices $P$ are \emph{grounded} if $P_r=0$ at the root $r$.
+\end{definition}
+
+The three terms have different uses. The first one bounds the error of the trial flow. The second one is small only if edges with $y_e>0$ have almost no positive reduced cost, and this lets us certify the rounded prices in \Cref{sec:prices}. The third one is small only if edges with $g_e>0$ carry little trial flow and have a large reduced cost. We use it in \Cref{sec:phase}, where an edge with a large positive $s$ is less sensitive to price changes by the same factor $1/(1+\pos s)$.
+
+\begin{lemma}\label{lem:error}
+Consider a split instance with $y$ and $g$ from \Cref{lem:pair}. For every edge $e$, every scale $\gamma>0$, and every real number $s$, the following holds with $Y=\gamma y$ and $Z=\gamma g$.
+\begin{enumerate}[label=(\alph*)]
+\item The three terms in \eqref{eq:error} are nonnegative. In particular $\abs{\pos{-s}-Y_e}\le\sqrt{E_{\gamma,e}(s)}$ and $2Y_e\pos s\le E_{\gamma,e}(s)$.
+\item We have $E_{\gamma,e}(s)=\pos{-s}^2+2Y_es+Y_e^2+Z_eF(s)$, and $E_{\gamma,e}$ is a convex function of $s$.
+\item We have $E_{2\gamma,e}(2s)\le4E_{\gamma,e}(s)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (a) holds since $Y_e,Z_e\ge0$ by \Cref{lem:pair} and $F>0$.
+
+For part (b), expand the square and use $\pos s-\pos{-s}=s$. The function $\pos{-s}^2$ is convex, and $2Y_es+Y_e^2$ is linear. It remains to see that $F$ is convex, since $Z_e\ge0$. For $s<0$ we have $F(s)=1-s$ with slope $-1$. For $s>0$ the slope is $-1/(1+s)^2$, which increases from $-1$ toward $0$. The slopes agree at $s=0$, so the slope of $F$ is nondecreasing.
+
+For part (c), replacing $\gamma$ by $2\gamma$ doubles $Y_e$ and $Z_e$, and $s$ is also doubled. So the first two terms in \eqref{eq:error} are multiplied by exactly four. For the third term we show $F(2s)\le2F(s)$. If $s\le0$, then $F(2s)=1-2s\le2-2s=2F(s)$. If $s>0$, then $F(2s)=1/(1+2s)\le1/(1+s)=F(s)$. Hence the third term is multiplied by at most four.
+\end{proof}
+
+A small error also keeps all numbers polynomially bounded, even on edges that the optimum does not use.
+
+\begin{lemma}[Range]\label{lem:range}
+Let $N^{-10}\le\gamma\le N^8$, let $P$ be grounded prices in a split instance, and let $s=\gamma(\eta-\Bs^\top P)$. If $E_\gamma(s)\le D$, then $\abs{s_e}\le N^{18}$ for every edge $e$ and $\abs{P_v}\le N^{31}$ for every vertex $v$.
+\end{lemma}
+
+\begin{proof}
+Let $X=\pos{-s}$ and $Y=\gamma y$. By \Cref{lem:error}(a) and \Cref{lem:pair}, $X_e\le Y_e+\sqrt D\le N^9+\sqrt D\le N^{10}$. To bound $\pos s$, use $\Bs(y^0-y)=0$, which gives $(y^0-y)^\top s=\gamma(y^0-y)^\top\eta$. Since $\pos s=s+X$,
+\begin{equation*}
+ (y^0)^\top\pos s=y^\top\pos s+(y^0-y)^\top(s+X)=y^\top\pos s+(y^0-y)^\top(\gamma\eta+X) .
+\end{equation*}
+By \Cref{lem:error}(a), $y^\top\pos s\le D/(2\gamma)\le N^{11}$. The second term is at most $2k\cdot N\cdot(N^{14}+N^{10})\le N^{16}$. So the sum is less than $N^{17}$. Every entry of $y^0$ is at least $1/2$, so $\pos{s_e}\le2N^{17}\le N^{18}$.
+
+For the prices, $\abs{(\Bs^\top P)_e}=\abs{\eta_e-s_e/\gamma}\le N^6+N^{28}\le N^{29}$ on every edge. The split graph is connected and has at most $N$ vertices, so every vertex is joined to the root by a path with fewer than $N$ edges. Since $P_r=0$, this gives $\abs{P_v}\le N^{30}\le N^{31}$.
+\end{proof}
+
+\subsection{The doubling loop}\label{sec:loop}
+
+The following lemma is the heart of the algorithm. \Cref{sec:phase} proves it and gives the algorithm.
+
+\begin{lemma}[One price change]\label{lem:price}
+There is a randomized algorithm with the following guarantee. The input is a split instance with its parameters $N=2^h$ and $D$, a power of two $\gamma$ with $N^{-10}\le\gamma\le N^8$, and grounded prices $P$ that are multiples of $N^{-12}$ and at most $N^{31}$ in magnitude. The algorithm stops within $O(Dh^9)$ word operations on words of $\Omega(h)$ bits, uses $O(h^3)$ random bits, and either reports failure or returns grounded prices $P'$ that are multiples of $N^{-12}$. If $E_\gamma(\gamma(\eta-\Bs^\top P))\le D/8$, then with probability at least $1-1/(1024h)$ it returns prices $P'$ with $E_\gamma(\gamma(\eta-\Bs^\top P'))\le D/32$.
+\end{lemma}
+
+\Cref{alg:loop} shows the loop. It starts with a scale so small that zero prices have small error.
+
+\begin{algorithm}[ht]
+\caption{Doubling the price scale}\label{alg:loop}
+\KwIn{A split instance with parameters $N=2^h$ and $D$.}
+\KwOut{Grounded prices $P$ for the final scale $N^8$, or failure.}
+$P\gets0$\;
+\For{$\gamma=N^{-10},\,2N^{-10},\,4N^{-10},\ldots,\,N^8$}{
+ run the algorithm of \Cref{lem:price} on $P$ and $\gamma$\;
+ \lIf{it reports failure or returns a price of magnitude above $N^{31}$}{\Return failure}
+ replace $P$ by the prices it returned\;
+}
+\Return $P$\;
+\end{algorithm}
+
+\begin{lemma}\label{lem:loop}
+On a split instance with parameters $N=2^h$ and $D=2^{18}k$, \Cref{alg:loop} runs in $O(kh^{10})$ word operations on words of $\Omega(h)$ bits and uses $O(h^4)$ random bits. With probability greater than $3/4$ it returns prices $P$ with $E_\gamma(\gamma(\eta-\Bs^\top P))\le D/32$ at the scale $\gamma=N^8$. All prices that it returns are grounded, are multiples of $N^{-12}$, and are at most $N^{31}$ in magnitude.
+\end{lemma}
+
+\begin{proof}
+The last claim holds by \Cref{lem:price} and by the test in the loop. There are $18h+1$ scales since $N=2^h$. The time and the number of random bits follow from \Cref{lem:price} and $D=2^{18}k$.
+
+For the error, first take $P=0$ and $\gamma=N^{-10}$. Then $s=\gamma\eta$ and $\abs{s_e}\le N^{-10}N^6=N^{-4}$. By \Cref{lem:pair}, $\gamma y_e\le N^{-9}$ and $\gamma g_e\le N^{-1}$. So each of the three terms in \eqref{eq:error} is less than $1/3$, and $E_\gamma(s)\le2k\le D/8$. This is the hypothesis of \Cref{lem:price} at the first scale.
+
+Suppose that at some scale $\gamma$ the hypothesis holds and the algorithm of \Cref{lem:price} returns $P'$ with error at most $D/32$. By \Cref{lem:range} these prices have magnitude at most $N^{31}$, so the loop does not return failure. If $\gamma<N^8$, consider the next scale. At the scale $2\gamma$ the same prices have scaled reduced costs that are twice as large, so by \Cref{lem:error}(c) their error is at most $4\cdot D/32=D/8$. So the hypothesis holds again at the next scale. Hence, if every call succeeds, the last call returns prices with the claimed error.
+
+Each call fails with probability at most $1/(1024h)$, given that all earlier calls succeeded. So the probability that some call fails is at most $(18h+1)/(1024h)<1/4$.
+\end{proof}
+
+\subsection{Rounding the amounts}\label{sec:amounts}
+
+We now have prices with error at most $D/32$ at the scale $N^8$. The trial amounts are then very close to the fixed optimum $y$. In this subsection we round them to integers. The rounding uses Euler circuits, a standard method~\cite{Cohen1995,KangPayor2015}. We repeat it here because we need that it does not touch arcs that are empty or full, and that it removes a small imbalance.
+
+\begin{lemma}[Euler rounding]\label{lem:euler}
+Consider a directed multigraph with $n+1$ vertices, $k$ arcs, and incidence matrix $B$, integral capacities $u\ge0$, and integral net inflows $b$ with $\sum_vb_v=0$. Let $l\ge0$ be an integer, and let $f$ be a vector of multiples of $2^{-l}$ with $0\le f\le u$ and $\norm{Bf-b}_1<1$. In $O((n+k)(l+1))$ arithmetic operations one can find an integral vector $\hat f$ with $B\hat f=b$ and $0\le\hat f\le u$ such that $\hat f_i=f_i$ for every arc $i$ with $f_i\in\{0,u_i\}$. All numbers in the computation are multiples of $2^{-l}$ of magnitude at most $1+k\norm u_\infty+\norm b_\infty$.
+\end{lemma}
+
+\begin{proof}
+Add a temporary vertex with net inflow $0$. For each vertex $v$ with $(Bf-b)_v>0$ add a temporary arc from $v$ to the temporary vertex with amount $(Bf-b)_v$. For each vertex $v$ with $(Bf-b)_v<0$ add a temporary arc from the temporary vertex to $v$ with amount $-(Bf-b)_v$. The temporary arcs have capacity $1$. After this change the net inflow at every old vertex is $b_v$. At the temporary vertex it is $\sum_v(Bf-b)_v=0$, since $\sum_vb_v=0$ and the columns of $B$ sum to zero. All amounts are multiples of $2^{-l}$ within their bounds, and the total amount on temporary arcs is less than one.
+
+For $j=l,l-1,\ldots,1$ we do the following round. Before the round all amounts are multiples of $2^{-j}$. Take the set of arcs whose amount is an odd multiple of $2^{-j}$. Every vertex has even degree in this set, where a loop counts twice. The reason is that the net inflow at the vertex is an integer, so it is an even multiple of $2^{-j}$, and each non-loop arc of the set changes the parity. So the set splits into closed walks that use every arc once and ignore directions. On each closed walk we may add $2^{-j}$ to the arcs that are traversed forward and subtract $2^{-j}$ from the arcs that are traversed backward, or do the opposite. Both choices keep all net inflows. We take a choice that does not increase the total amount on the temporary arcs. One exists since the two changes of this total are negatives of each other. After the round all amounts are multiples of $2^{-(j-1)}$. They are still within their bounds. Indeed, an amount that changes was an odd multiple of $2^{-j}$, while $0$ and the capacity are even multiples, so the amount was at least $2^{-j}$ away from both.
+
+After the last round all amounts are integers. The total amount on temporary arcs is a nonnegative integer less than one, so it is zero. Let $\hat f$ consist of the amounts on the original arcs. Then $B\hat f=b$ and $0\le\hat f\le u$. If $f_i\in\{0,u_i\}$, then $f_i$ is an integer, so it is an even multiple of $2^{-j}$ in every round and never changes.
+
+There are at most $n+1$ temporary arcs. The closed walks of one round are found in $O(n+k)$ time by following unused arcs from adjacency lists. All amounts stay within their bounds, and net inflows and their partial sums have the stated size.
+\end{proof}
+
+The next lemma prepares the use of \Cref{lem:euler}. It also shows that arcs with room after the rounding already had room in $y$.
+
+\begin{lemma}\label{lem:grid}
+Let $\gamma=N^8$ and let $P$ be prices in a split instance such that $s=\gamma(\eta-\Bs^\top P)$ satisfies $E_\gamma(s)\le D/32$. Let $y$ be the vector of \Cref{lem:pair}. For each arc $i$ of the augmented instance let $f_i$ be a nearest multiple of $N^{-3}$ to the number $\min(u_i,\pos{-s_{i,+}}/\gamma)$. Then $0\le f\le u$, and the following holds.
+\begin{enumerate}[label=(\alph*)]
+\item We have $\norm{Bf-b}_1<1$.
+\item If $f_i<u_i$, then $y_{i,-}\ge N^{-3}/4$. If $f_i>0$, then $y_{i,+}\ge N^{-3}/4$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+The bounds $0\le f\le u$ hold since $0$ and $u_i$ are multiples of $N^{-3}$. By \Cref{lem:error}(a), $\pos{-s_{i,+}}$ differs from $\gamma y_{i,+}$ by at most $\sqrt D\le N$. So $\pos{-s_{i,+}}/\gamma$ differs from $y_{i,+}$ by at most $N^{-7}$. Since $y_{i,+}\le u_i$, taking the minimum with $u_i$ does not increase this difference. Hence $\abs{f_i-y_{i,+}}\le N^{-3}/2+N^{-7}$. By \Cref{lem:split}, $y_{i,-}=u_i-y_{i,+}$, so $\abs{(u_i-f_i)-y_{i,-}}$ has the same bound.
+
+For part (a), \Cref{lem:split} says that the vector $(y_{i,+})_i$ is a feasible flow, so its net inflows are $b$. Every column of $B$ has absolute sum at most two. So $\norm{Bf-b}_1\le2k(N^{-3}/2+N^{-7})<1$, since $k\le N$.
+
+For part (b), if $f_i<u_i$, then $u_i-f_i\ge N^{-3}$ because both numbers are multiples of $N^{-3}$. So $y_{i,-}\ge N^{-3}/2-N^{-7}\ge N^{-3}/4$. If $f_i>0$, then $f_i\ge N^{-3}$, and the same calculation gives $y_{i,+}\ge N^{-3}/4$.
+\end{proof}
+
+\subsection{Rounding the prices}\label{sec:prices}
+
+We now show that the prices $P/N^5$ almost certify the rounded amounts. This is where the second term of the error is used. After that, one common shift makes the prices integral.
+
+\begin{lemma}\label{lem:almost}
+Let $P$ and $f$ be as in \Cref{lem:grid}, and let $q_v=P_v/N^5$ for every vertex $v$ of the augmented instance. Every arc $i=vw$ with $f_i<u_i$ satisfies $c_i-q_w+q_v>-1/(n+2)$. Every arc $i=vw$ with $f_i>0$ satisfies $c_i-q_w+q_v<1/(n+2)$.
+\end{lemma}
+
+\begin{proof}
+By the definition of the split instance, $s_{i,+}=\gamma(N^5c_i-P_w+P_{p_i})$ and $s_{i,-}=\gamma(-P_v+P_{p_i})$. The price of the private vertex cancels in the difference, and
+\begin{equation*}
+ c_i-q_w+q_v=\frac{s_{i,+}-s_{i,-}}{\gamma N^5} .
+\end{equation*}
+On both edges of $i$, \Cref{lem:error}(a) and $y\le N$ give $s\ge-\pos{-s}\ge-\gamma N-\sqrt D$.
+
+Suppose $f_i<u_i$. Then $y_{i,-}\ge N^{-3}/4$ by \Cref{lem:grid}(b). By \Cref{lem:error}(a), $2\gamma y_{i,-}\pos{s_{i,-}}\le D$. So $s_{i,-}\le2DN^3/\gamma=2DN^{-5}\le1$. Together,
+\begin{equation*}
+ c_i-q_w+q_v\ge-\frac{\gamma N+\sqrt D+1}{\gamma N^5}\ge-\frac{2N}{N^5}>-\frac1{n+2} .
+\end{equation*}
+Suppose $f_i>0$. Then $y_{i,+}\ge N^{-3}/4$, and the same argument gives $s_{i,+}\le1$. With $s_{i,-}\ge-\gamma N-\sqrt D$ we get $c_i-q_w+q_v\le2N/N^5<1/(n+2)$.
+\end{proof}
+
+\begin{lemma}[Common shift]\label{lem:shift}
+Let $q$ be a vector of $n+1$ real prices. There is an integer $j$ with $0\le j\le n+1$ such that, with $\theta=j/(n+2)$, no fractional part of a price lies in $[\theta,\theta+1/(n+2))$. Let $\hat q_v=\lfloor q_v-\theta\rfloor$ for this $\theta$. For every integer $\kappa$ and all $v,w$, if $\kappa-q_w+q_v>-1/(n+2)$ then $\kappa-\hat q_w+\hat q_v\ge0$, and if $\kappa-q_w+q_v<1/(n+2)$ then $\kappa-\hat q_w+\hat q_v\le0$.
+\end{lemma}
+
+\begin{proof}
+The $n+2$ intervals $[j/(n+2),(j+1)/(n+2))$ partition $[0,1)$, and there are only $n+1$ fractional parts. So one interval contains none. For the corresponding $\theta$, the fractional part $\phi_v$ of $q_v-\theta$ lies in $[1/(n+2),1)$ for every $v$. We have $\hat q_v=q_v-\theta-\phi_v$, so
+\begin{equation*}
+ \kappa-\hat q_w+\hat q_v=\kappa-q_w+q_v+(\phi_w-\phi_v),\qquad\text{and}\qquad\abs{\phi_w-\phi_v}<1-\frac1{n+2} .
+\end{equation*}
+In the first case the left side is an integer greater than $-1$, so it is nonnegative. In the second case it is an integer less than $1$, so it is at most zero.
+\end{proof}
+
+\begin{proposition}\label{prop:augmented}
+Let $\gamma=N^8$. There is an algorithm that is given prices $P$ in a split instance that are multiples of $N^{-12}$ and at most $N^{31}$ in magnitude. In $O(kh)$ word operations on words of $\Omega(h)$ bits, it reports failure or returns an integral feasible flow $\hat f$ of the augmented instance and integral prices $\hat q$. If $E_\gamma(\gamma(\eta-\Bs^\top P))\le D/32$, then it does not report failure, and $\hat q$ are certifying prices for $\hat f$.
+\end{proposition}
+
+\begin{proof}
+Compute the vector $f$ that \Cref{lem:grid} defines from $P$. Its entries are multiples of $N^{-3}$ with $0\le f\le u$, since $0$ and $u_i$ are multiples of $N^{-3}$. Report failure if $\norm{Bf-b}_1\ge1$. Otherwise \Cref{lem:euler} applies with $2^{-l}=N^{-3}$, that is, $l=3h$. Let $\hat f$ be the integral feasible flow that it returns. Let $q=P/N^5$ on the $n+1$ vertices of the augmented instance, and let $\hat q$ be the integral prices of \Cref{lem:shift}.
+
+Now suppose that the error is at most $D/32$. By \Cref{lem:grid}(a) the algorithm does not report failure. Consider an arc $i=vw$ with $\hat f_i<u_i$. Then $f_i<u_i$, because an arc with $f_i=u_i$ keeps its amount by \Cref{lem:euler}. So $c_i-q_w+q_v>-1/(n+2)$ by \Cref{lem:almost}, and $c_i-\hat q_w+\hat q_v\ge0$ by \Cref{lem:shift}. In the same way, $\hat f_i>0$ implies $f_i>0$ and then $c_i-\hat q_w+\hat q_v\le0$. So $\hat q$ are certifying prices for $\hat f$.
+
+By \Cref{lem:euler} and \Cref{def:parameters}, all numbers have $O(h)$ bits, so each arithmetic operation in the rounding takes $O(1)$ word operations. The computation of $f$ needs a shift and a comparison per arc, and the test of $\norm{Bf-b}_1$ needs $O(n+k)$ additions. To find $\theta$, compute $\lfloor(n+2)\phi\rfloor$ for each fractional part $\phi$, in $O(h)$ word operations each, and mark the intervals that occur. If $\theta=j/(n+2)$, then $\hat q_v=\lfloor q_v\rfloor$ when this number is at least $j$ for $v$, and $\hat q_v=\lfloor q_v\rfloor-1$ otherwise. Since $n\le k$, the total is $O(kh)$.
+\end{proof}
+
+\subsection{Removing the root and undoing the grouping}\label{sec:root}
+
+The root arcs are so expensive that an optimal flow uses them only when the grouped instance is infeasible. In that case the residual steps show which vertex set is the obstacle.
+
+\begin{lemma}\label{lem:root}
+Let $\hat f$ be a feasible flow of an augmented instance with certifying prices $\hat q$.
+\begin{enumerate}[label=(\alph*)]
+\item If $\hat f$ is zero on all root arcs, then its restriction to the grouped instance is a feasible flow, and the restriction of $\hat q$ certifies it.
+\item Otherwise let $A$ be the set of vertices of the grouped instance that can be reached by residual steps along arcs of the grouped instance from some vertex $v$ with $\hat f_{vr}>0$. Then $A$ is an infeasibility certificate for the grouped instance.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (a) holds because root arcs carry no flow, and because the residual steps of the restriction are residual steps of $\hat f$.
+
+For part (b), the net inflow at $r$ is zero, so some arc $vr$ and some arc $rx$ carry positive flow. We claim that $A$ contains no vertex $x$ with $\hat f_{rx}>0$. Suppose it does. Then there is a path of residual steps along grouped arcs from some $v$ with $\hat f_{vr}>0$ to $x$. We may take it simple, so it has at most $n-1$ steps and cost at most $(n-1)\norm{c'}_\infty$. The arcs $rx$ and $vr$ carry flow, so there are residual steps from $x$ to $r$ and from $r$ to $v$, each of cost $-L_c$. Together we get a closed walk of residual steps with cost at most $(n-1)\norm{c'}_\infty-2L_c<0$. But the prices cancel along a closed walk, so its cost equals the sum of the reduced costs of its steps, which is nonnegative. This is a contradiction.
+
+By the choice of $A$ no residual step along a grouped arc leaves $A$. So every grouped arc that leaves $A$ is full, and every grouped arc that enters $A$ is empty. By the claim, no flow enters $A$ from $r$. Some positive flow leaves $A$ to $r$. Therefore $b(A)=(B\hat f)(A)<-u'(\partial^+A)$, where $\partial^+A$ is taken in the grouped instance.
+\end{proof}
+
+\begin{lemma}\label{lem:expand}
+Let a flow instance with $\sum_vb_v=0$ be given with its grouped instance.
+\begin{enumerate}[label=(\alph*)]
+\item From an integral feasible flow of the grouped instance with certifying prices $q$, one obtains in linear time an integral feasible flow of the original instance with the same certifying prices.
+\item An infeasibility certificate $A$ of the grouped instance is one of the original instance.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part (a), go through the original arcs of each group in input order, and give each arc as much of the amount of the group as its capacity allows. Arcs of capacity zero get zero. Net inflows do not change, since arcs of a group have the same ends. If an original arc has room, then the whole group has room. If it has positive flow, then its group has positive flow. Costs and ends agree within a group. So every residual step of the new flow has the same ends and cost as a residual step of the grouped flow, and $q$ certifies the new flow.
+
+For part (b), $b(A)$ is the same in both instances, and so is the total capacity of the arcs that leave $A$, since capacities are added within a group and arcs of capacity zero do not count.
+\end{proof}
+
+\subsection{The complete algorithm}\label{sec:complete}
+
+\Cref{alg:solve} combines the steps of this section. The last step before an answer is reported is a direct check of the certificate. So the algorithm is Las Vegas, no matter what went wrong before.
+
+\begin{algorithm}[ht]
+\caption{Exact minimum-cost flow}\label{alg:solve}
+\KwIn{A flow instance.}
+\KwOut{An integral minimum-cost flow with integral certifying prices, or an infeasibility certificate.}
+\lIf{$\sum_vb_v\ne0$}{\Return this fact}
+build the augmented instance (\Cref{def:augmented}), its parameters, and its split instance (\Cref{def:split})\;
+run \Cref{alg:loop} to get prices $P$. If it fails, restart this line\label{line:attempt}\;
+run the algorithm of \Cref{prop:augmented} on $P$ to get $\hat f$ and $\hat q$. If it fails, go back to line~\ref{line:attempt}\;
+\lIf{$\hat f$ or $\hat q$ is not integral, $\hat f$ is not feasible, or $\hat q$ does not certify $\hat f$}{go back to line~\ref{line:attempt}}
+\eIf{$\hat f$ is zero on all root arcs}{
+ restrict $\hat f$ and $\hat q$ to the grouped instance (\Cref{lem:root}(a)), expand the groups (\Cref{lem:expand}(a)), and \Return the resulting flow and the restricted prices\;
+}{
+ \Return the set $A$ of \Cref{lem:root}(b)\;
+}
+\end{algorithm}
+
+\begin{proof}[Proof of \Cref{thm:main}, given \Cref{lem:price}]
+We use \Cref{alg:solve}.
+
+\emph{Correctness.} The algorithm leaves its loop only when $\hat f$ is an integral feasible flow of the augmented instance with integral certifying prices $\hat q$. Then \Cref{lem:root,lem:expand} show that the answer is an integral feasible flow with certifying prices or an infeasibility certificate, and \Cref{lem:certificates} shows that it is correct.
+
+\emph{Number of attempts.} By \Cref{lem:loop}, one run of \Cref{alg:loop} returns prices with error at most $D/32$ at scale $N^8$ with probability greater than $3/4$. By the last claim of \Cref{lem:loop} these prices satisfy the hypotheses of \Cref{prop:augmented}, so the check succeeds. Otherwise \Cref{alg:loop} reports failure or returns prices with a larger error. For such prices the algorithm of \Cref{prop:augmented} keeps its time bound, and it reports failure or returns numbers that the check tests. Different attempts use independent random bits. So the expected number of attempts is less than $4/3$.
+
+\emph{Time of one attempt.} Let $B_0=2+n+U_0+C_0+D_0$ and $m_0=m+n$. We group parallel arcs with a balanced search tree. The number of groups satisfies $m'\le n^2(2C_0+1)$, so each search takes $O(\log B_0)$ comparisons. We find $N=2^h$ by repeated doubling. Everything outside the loop and the rounding takes $O(m_0+h)$ further word operations. The loop and the rounding take $O(kh^{10})$ word operations by \Cref{lem:loop,prop:augmented}. Here words have $\Omega(h)$ bits. The reason is that a group has capacity at most $mU_0$, that all other numbers in \Cref{def:parameters} are polynomial in $B_0+m_0$, and hence that $h=O(\log(B_0+m_0))$.
+
+It remains to bound $kh^{10}$. We have $k=m'+2n\le2m_0$ and also $k\le B_0^{O(1)}$ by the bound on $m'$. Let $\rho=\max(1,m_0/k)$. Then $m_0\le\rho k$, so $h=O(\log B_0+\log\rho)$ and
+\begin{equation*}
+ kh^{10}=O\bigl(k\log^{10}B_0+k\log^{10}\rho\bigr)=O(m_0\log^{10}B_0) .
+\end{equation*}
+In the last step we used $k=O(m_0)$ for the first term. For the second term we used $\log^{10}\rho=O(\rho)$ and $k\rho=\max(k,m_0)=O(m_0)$. So the expected time is $O((n+m)\log^{10}(n+U_0+C_0+D_0))$. Each attempt uses $O(h^4)$ random bits by \Cref{lem:loop}, and $h=O(\log(2+n+m+U_0+C_0+D_0))$. Since the expected number of attempts is less than $4/3$, the bound on the random bits follows.
+\end{proof}
+
+\subsection{Other flow problems}\label{sec:others}
+
+\paragraph{Maximum flow.}
+Let a directed multigraph with $m\ge1$ arcs, integral capacities $0\le u_i\le U_0$, and distinct vertices $s,t$ be given. If $U_0=0$, the zero flow and the cut $\{s\}$ are optimal. Otherwise keep only $s$, $t$, and the vertices that are the end of some arc. There are at most $2m+2$ of them, and we renumber them with a search tree in $O(m\log n)$ time. Identify $s$ and $t$, and prescribe net inflow zero at every vertex. Give each arc cost $+1$ if it enters $s$ in the original graph and cost $-1$ if it leaves $s$, where a loop at $s$ gets the sum of both.
+
+A vector $f$ with $0\le f\le u$ is feasible in this instance exactly when it is an $s$--$t$ flow in the original graph. Its cost is its net inflow at $s$ in the original graph, which is the negative of its value. The zero flow is feasible, so \Cref{thm:main} gives an integral feasible flow $f$ of minimum cost, that is, of maximum value. Let $S$ be the set of vertices that can be reached from $s$ by residual steps of $f$ in the original graph. The set $S$ does not contain $t$, since otherwise we could send a small amount from $s$ to $t$ along a residual path and increase the value. All arcs that leave $S$ are full and all arcs that enter $S$ are empty. So the value of $f$ is $u(\partial^+S)$. No $s$--$t$ cut has smaller capacity, because the value of a flow is at most the capacity of every cut~\cite[Section~1]{FordFulkerson1956}. So $S$ is the side of $s$ of a minimum cut.
+
+For the running time, the instance has $O(m)$ vertices and arcs, costs of magnitude at most one, and net inflows zero. So in the time analysis of \Cref{sec:complete} we have $m_0=O(m)$ and $B_0\le3+n+U_0$. Since $n\ge2$ and $U_0\ge1$, the expected time is $O(m\log^{10}(nU_0))$. This includes a list of the vertices of $S$. Writing the cut as an array indexed by all vertices takes another $O(n)$ time.
+
+\paragraph{Other problems.}
+Several other problems reduce to \Cref{thm:main} by standard steps. Wice lists the same consequences of his theorem, and he also derives maximum flow from it with return arcs from $t$ to $s$~\cite[Section~7.7]{Wice2026}. In each case the bound holds with the size and the magnitudes of the resulting instance.
+\begin{itemize}
+\item \emph{Integral lower bounds.} If arc $i$ must carry at least $\ell_i\le u_i$ units, write $f=\ell+f'$ and look for $f'$ with capacities $u-\ell$ and net inflows $b-B\ell$.
+\item \emph{Minimum-cost bipartite perfect matching.} Direct every edge from left to right with capacity one, and prescribe net inflow $-1$ on the left and $+1$ on the right. Integral feasible flows are then exactly the perfect matchings.
+\item \emph{Minimum-cost maximum flow.} First find the value of a maximum flow. Then prescribe this value as net outflow at $s$ and net inflow at $t$.
+\item \emph{Separable convex piecewise linear costs} with integral breakpoints and slopes. Use one parallel arc for every linear piece, with the length of the piece as capacity and its slope as cost. Among parallel arcs we may fill those of smaller slope first, because this keeps the net inflows and does not increase the cost. Since the slopes are nondecreasing by convexity, the cost of the filled arcs is the original cost up to a constant.
+\end{itemize}

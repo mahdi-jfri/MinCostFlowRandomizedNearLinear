@@ -1,0 +1,82 @@
+% !TEX root = ../main.tex
+\section{Introduction}\label{sec:intro}
+
+In the minimum-cost flow problem we are given a directed graph in which every arc has a capacity and a cost per unit of flow, and every vertex has a prescribed net inflow. We want the cheapest flow that meets these demands. This is a basic problem in algorithms and optimization. It models transportation and assignment, and many other problems reduce to it. See the book of Ahuja, Magnanti, and Orlin~\cite{AMO1993} for a broad account.
+
+Flow problems have been studied since the 1950s, and for a long time the best running times stayed far from the input size. This changed when Chen, Kyng, Liu, Peng, Probst Gutenberg, and Sachdeva~\cite[Theorem~1.1]{CKLPPS2025} solved minimum-cost flow exactly in almost-linear time $m^{1+o(1)}$ for integral data of polynomial size. In December 2026, Wice removed the $m^{o(1)}$ factor. He gave randomized algorithms that solve maximum flow~\cite[Theorem~2.1]{Wice2026} and minimum-cost flow~\cite[Theorem~7.1]{Wice2026} exactly in near-linear expected time, that is, in $m$ times a fixed power of $\log n$ on graphs without isolated vertices and with integral data of size $n^{O(1)}$.
+
+This paper gives a simpler randomized algorithm and a simpler analysis for minimum-cost flow, with the guarantee of Wice's theorem. We started from his algorithm and asked which parts are needed. Several of his ideas remain, and we name them below. Others can be replaced by a single comparison with one fixed optimum. The result is an algorithm that changes the vertex prices once for each of logarithmically many scales and then reads the optimal flow off the final prices.
+
+\subsection{Our result}\label{sec:result}
+
+We work on a sequential word RAM with unbiased random bits. The exact model is in \Cref{sec:model}. In running times $\log x$ means $\log_2\max(2,x)$. The input graph is a directed multigraph, given as a list of arcs, and we allow any number of parallel arcs. The \emph{net inflow} of a flow at a vertex is the flow entering the vertex minus the flow leaving it. An algorithm is \emph{Las Vegas} if every answer that it reports is correct and only its running time is random.
+
+A minimum-cost flow comes with \emph{certifying prices}. These are vertex prices such that no arc with room for more flow, in either direction, has negative cost after the price difference of its ends is subtracted. If no feasible flow exists, the algorithm reports an \emph{infeasibility certificate}, which is either the fact that the prescribed net inflows do not sum to zero, or a vertex set that must lose more flow than its leaving arcs can carry. \Cref{def:instance,def:certificates} state both notions formally, and \Cref{lem:certificates} proves that they do certify the answer.
+
+\begin{theorem}[Minimum-cost flow]\label{thm:main}
+Let $U_0,C_0,D_0\ge0$. Given a directed multigraph with $n\ge1$ vertices and $m$ arcs, integral capacities $0\le u_i\le U_0$, integral costs $\abs{c_i}\le C_0$, and integral net inflows $\abs{b_v}\le D_0$, there is a Las Vegas algorithm that finds an integral minimum-cost feasible flow and integral certifying prices, or an infeasibility certificate, in expected $O((n+m)\log^{10}(n+U_0+C_0+D_0))$ time. Let $B_1=2+n+m+U_0+C_0+D_0$. The algorithm runs on a word RAM with words of $\Theta(\log B_1)$ bits, and it uses $O(\log^4B_1)$ random bits in expectation.
+\end{theorem}
+
+This is the guarantee of Wice's theorem for minimum-cost flow~\cite[Theorem~7.1]{Wice2026}. His bound is $O((n+m)\log^{O(1)}(n+U_0+C_0+D_0))$. The only difference in the statement is that we work out the exponent and the number of random bits. We made no attempt to lower the exponent $10$.
+
+Maximum flow follows as the standard special case. Let $m\ge1$ arcs with integral capacities in $[0,U_0]$ and distinct vertices $s,t$ be given. We keep only $s$, $t$, and the vertices that are the end of some arc, identify $s$ with $t$, charge $+1$ on arcs that enter $s$ and $-1$ on arcs that leave $s$, and find a minimum-cost circulation. This gives an integral maximum flow, and a minimum cut can be read off the residual graph. The expected time is $O(m\log^{10}(nU_0))$, which is the guarantee of Wice's theorem for maximum flow~\cite[Theorem~2.1]{Wice2026} with the exponent worked out. \Cref{sec:others} gives the short argument.
+
+\subsection{Wice's algorithm and what we change}\label{sec:comparison}
+
+\paragraph{Wice's algorithm.}
+Wice stores a flow through vertex potentials. Each arc is split into two edges, one for the flow and one for the unused capacity, and the flow on an edge is the inverse of a potential difference plus an offset. Potentials that meet the demands are then the optimum of a logarithmic objective. His algorithm follows a path of such optima, on which it doubles the weight on the cost and doubles the potentials with it~\cite[Section~7]{Wice2026}. We describe his algorithm for minimum-cost flow. He first gives a separate one for maximum flow, which halves a target imbalance instead~\cite[Section~2]{Wice2026}.
+
+The optimum moves whenever the target changes, and a subroutine called \emph{potential refinement} brings the potentials back~\cite[Theorem~5.1]{Wice2026}. One call reduces a bound on the flow error by a constant factor. It builds a static congestion approximator, which is a small family of cuts that nearly decides which demands can be routed, and uses these cuts as coordinates for a convex problem over potentials. The convex problem is solved by a new form of linear coupling~\cite{AllenZhuOrecchia2017}. Partial derivatives are estimated by sampling edges, and a second objective keeps the variance of the estimates small. If $N=2^h$ bounds the input data, one run uses $O(h^2)$ calls~\cite[Section~7.6]{Wice2026}.
+
+\paragraph{What we keep.}
+The following ideas are Wice's, and we use them with small changes: storing only vertex potentials, splitting every arc into a flow edge and a slack edge, adding expensive arcs to a new root so that half capacity is feasible, using cuts as coordinates for the price change, rounding all prices by one common shift, and grouping parallel arcs so that $\log m$ does not enter the bound.
+
+\paragraph{What we replace.}
+\begin{itemize}
+\item \emph{One fixed optimum.} We add a small quadratic term to the cost instead of a logarithmic barrier. The optimum of the new objective is the same at every scale. The analysis compares all prices to this one optimum, so there is no moving target.
+\item \emph{One price change per scale.} We double a price scale $O(h)$ times and change the prices once after each doubling. There is no inner loop that refines the prices at a fixed scale.
+\item \emph{A deterministic price change.} Given the cuts, we find the price change by a deterministic calculation with two sums per position. There is no sampling, no acceleration, and no variance to control.
+\item \emph{Weaker cuts.} A congestion approximator must work for all demands at once. Our cuts need to represent one fixed and unknown price vector at small expected cost. We build them by the bottom-up approach of Li, Rao, and Wang~\cite{LRW2025} and Fleischmann, Li, and Li~\cite{FLL2026}, which Wice also uses~\cite[Appendix~B]{Wice2026}. The weaker goal lets us drop the random projections, the pruning step, and the dynamic trees~\cite{SleatorTarjan1983} of his construction.
+\end{itemize}
+
+\Cref{tab:comparison} summarizes the comparison. We compare with version~1 of Wice's paper because our work started from it. Version~2 appeared on December 25, 2026~\cite{Wice2026v2}. It states the same bounds and simplifies the analysis of potential refinement. It still follows a logarithmic path with $O(h^2)$ refinement calls per run~\cite[Lemma~2.3]{Wice2026v2} and still solves each call by linear coupling with sampled derivatives~\cite[Section~4]{Wice2026v2}. The differences listed above therefore remain.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+ & Wice~\cite{Wice2026} & This paper\\
+\midrule
+Objective & Logarithmic, optimum moves with the scale & Quadratic, optimum is fixed\\
+Price updates in one run & $O(h^2)$ refinement calls & $18h+1$ price changes\\
+One price update & Stochastic linear coupling with a second objective for the variance & Deterministic calculation\\
+Family of cuts & Good for all demands at once & Good in expectation for one fixed price vector\\
+Exponent of the logarithm & Unspecified constant & $10$\\
+\bottomrule
+\end{tabularx}
+\caption{Comparison with the minimum-cost flow algorithm in version~1 of Wice's paper. Here $2^h$ is a power of two that is polynomial in the input size and the input numbers.}
+\label{tab:comparison}
+\end{table}
+
+\paragraph{Stronger statements in the appendix.}
+Wice's paper also proves statements that our main theorem does not need. For readers who want to use them, \Cref{sec:all} shows that a longer version of our cut construction gives a congestion approximator for all demands at once~\cite[Theorem~A.1 and Lemma~3.2]{Wice2026}. \Cref{sec:inter} shows that our deterministic calculation also solves Wice's potential refinement problem~\cite[Theorems~3.1, 4.1, and~5.1]{Wice2026}.
+
+\subsection{Related work}\label{sec:related}
+
+\paragraph{Combinatorial algorithms.}
+Ford and Fulkerson~\cite{FordFulkerson1956} proved the max-flow min-cut theorem and introduced augmenting paths. Dinic~\cite{Dinic1970} and Edmonds and Karp~\cite{EdmondsKarp1972} gave the first polynomial bounds, and the latter also introduced scaling for minimum-cost flow. Goldberg and Tarjan introduced the push-relabel method for maximum flow~\cite{GoldbergTarjan1988} and cost scaling by successive approximation for minimum-cost flow~\cite{GoldbergTarjan1990}. Ahuja, Goldberg, Orlin, and Tarjan~\cite{AGOT1992} combined the scaling of capacities and costs. Tardos~\cite{Tardos1985} gave the first strongly polynomial algorithm for minimum-cost flow, and Orlin~\cite{Orlin1993} gave a faster one. For maximum flow, Goldberg and Rao~\cite{GoldbergRao1998} reached $\tO(m\min(\sqrt m,n^{2/3})\log U)$ time, where $U$ bounds the capacities and $\tO$ hides powers of $\log n$. The strongly polynomial bound $O(nm)$ follows from the work of King, Rao, and Tarjan~\cite{KRT1994} and Orlin~\cite{Orlin2013}. Recent combinatorial algorithms run in $n^{2+o(1)}$ time for bipartite matching~\cite{ChuzhoyKhanna2024} and for maximum flow~\cite{BBST2024}, and in $\tO(n^2\log U)$ time for maximum flow~\cite{BBLST2025}.
+
+\paragraph{Interior point methods and almost-linear time.}
+Daitch and Spielman~\cite{DaitchSpielman2008} showed that interior point methods with fast Laplacian solvers solve minimum-cost flow in about $m^{3/2}$ time. Christiano, Kelner, M{\k{a}}dry, Spielman, and Teng~\cite{CKMST2011} used electrical flows for approximate undirected maximum flow. A long line of work then improved the exact bounds. It gave faster algorithms for unit capacities~\cite{Madry2013,Madry2016,CMSV2017,AMV2020,KLS2020}, reduced the number of iterations to about $\sqrt n$~\cite{LeeSidford2014}, and gave faster algorithms for dense graphs~\cite{BLNPSSSW2020,BLLSSSW2021} and for sparse graphs~\cite{GLP2021,BGJLLPS2022}. Chen et al.~\cite{CKLPPS2025} reached $m^{1+o(1)}$ time by an interior point method whose steps are found by a dynamic data structure for approximate minimum-ratio cycles. This algorithm was made deterministic~\cite{BCKLPPSS2023}, extended to graphs with arc insertions~\cite{CKLMP2024}, and given a dual version based on minimum-ratio cuts that handles arc deletions~\cite{BCKLMPS2024}. Li and Wice~\cite{LiWice2026} removed the outer interior point method for maximum flow and kept the dynamic cut data structure. Wice~\cite{Wice2026} removed the dynamic data structure as well.
+
+\paragraph{Congestion approximators and approximate flow.}
+R{\"a}cke~\cite{Racke2002,Racke2008} introduced hierarchical decompositions that approximate the cuts of a graph by the cuts of a tree or of a few trees. Sherman~\cite{Sherman2013} and Kelner, Lee, Orecchia, and Sidford~\cite{KLOS2014} used such objects as preconditioners in gradient methods for approximate undirected maximum flow. Sherman also forms vertex potentials from the transpose of the approximator~\cite[Lemma~2.4]{Sherman2013}, which is close to how cuts act as coordinates here. Peng~\cite{Peng2016} combined this approach with the decompositions of R{\"a}cke, Shah, and T{\"a}ubig~\cite{RST2014} and obtained near-linear time for the approximate undirected problem. Later work improved and parallelized these tools~\cite{Sherman2017,SidfordTian2018,GRST2021,LNPS2023,AKLPWWZ2024}. Li, Rao, and Wang~\cite{LRW2025} built congestion approximators from the bottom up and without recursion, and Fleischmann, Li, and Li~\cite{FLL2026} simplified and sped up this approach. Our cuts follow the bottom-up approach. The step in which vertices pass names along flow paths is inspired by the cut-matching game of Khandekar, Rao, and Vazirani~\cite{KRV2009}, where vertices mix probability mass along matchings.
+
+\paragraph{Numerical tools.}
+Our price calculation evaluates an operator twice per step, once to propose values and once to measure the error at the proposed values. In this it resembles the prox method of Nemirovski~\cite{Nemirovski2004} for saddle point problems. We use a second numerical routine to build the cuts. Its potential function combines weights on tests with a weighted square, as in the area-convex regularizer of Sherman~\cite{Sherman2017} and in later work on box-simplex games~\cite{CST2021,JJST2022,JambulapatiTian2023}, and its weights follow the multiplicative weights method~\cite{AHK2012}. We prove what we need about both routines directly. That a small quadratic term can keep an optimal solution of a linear program optimal goes back at least to Mangasarian and Meyer~\cite{MangasarianMeyer1979}. \Cref{sec:all} uses the random partitions of C{\u{a}}linescu, Karloff, and Rabani~\cite{CKR2005} and of Fakcharoenphol, Rao, and Talwar~\cite{FRT2004}, which improved the tree embeddings of Bartal~\cite{Bartal1996}.
+
+\subsection{Organization}\label{sec:organization}
+
+\Cref{sec:overview} explains the algorithm in plain words. \Cref{sec:prelim} fixes notation and the model. \Cref{sec:outer} gives the doubling loop, recovers exact integral answers from the final prices, and proves \Cref{thm:main} from one lemma about a single price change (\Cref{lem:price}). \Cref{sec:phase} proves that lemma from two others: a construction of cuts (\Cref{lem:cut}) and a deterministic calculation (\Cref{lem:compare}). \Cref{sec:local} proves \Cref{lem:compare}. \Cref{sec:box} gives a second deterministic calculation that is used only to build the cuts, and \Cref{sec:static} builds them and proves \Cref{lem:cut}. \Cref{sec:all,sec:inter} contain the stronger statements described above.

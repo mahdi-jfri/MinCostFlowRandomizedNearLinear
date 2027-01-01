@@ -1,0 +1,150 @@
+% !TEX root = ../main.tex
+\section{A Calculation on Signed Intervals}\label{sec:box}
+
+In this section we give a second deterministic calculation. It is used only to build the tests in \Cref{sec:static}. There we need rough solutions of flow problems in which every amount lies in a known interval. In the language of matrices, we are given a box $I$ around zero, a sparse matrix $M$, and a cost $c$. We look for a point $\bar y$ in the box with $M^\top\bar y\approx0$ whose cost is nearly least among all points of the box with the same value of $M^\top\bar y$.
+
+Since all amounts are bounded, a simple method works that updates all entries in every pass. There are no trees and no individual update times. Every column of $M$ gets two weights, one for each sign of the error in that column. The weights grow when the error persists, as in the multiplicative weights method~\cite{AHK2012}. Each row uses the weights of its columns as its step size. The potential function in the proof combines the weights with a weighted square of the current point. Regularizers of this kind were introduced by Sherman~\cite{Sherman2017} under the name area convexity, see also~\cite{JJST2022,JambulapatiTian2023}. We give a self-contained proof.
+
+\begin{lemma}[Signed intervals]\label{lem:box}
+Let $\ell\ge32$ be an integer, let $1\le D\le2^\ell$, and let $\theta$ be a power of two with $2^{-6\ell}\le\theta\le1/16$. Let $M$ be a matrix with $D$ rows, at most $D$ columns, and at most $2\ell$ nonzero entries per row. Suppose its nonzero entries are signed powers of two and its columns have absolute sums at most $2^{-16}$. Let $\Delta=2^{-64\ell}$, and let $I\subseteq[-1/2,1/2]^D$ be a product of closed intervals that contain $0$ and whose endpoints are multiples of $\Delta$. Let $c$ be a vector with $\abs{c_i}\le2^{8\ell}$ for every $i$. Suppose all data are dyadic numbers with $O(\ell)$ bits. Then one can compute, in $O(D\ell^2/\theta)$ word operations on words of $\Omega(\ell)$ bits, a point $\bar y\in I$ whose entries are multiples of $\Delta$ and which satisfies
+\begin{equation*}
+ \norm{M^\top\bar y}_\infty\le2\ell\theta\qquad\text{and}\qquad
+ c^\top(\bar y-z)<\frac1{16}\quad\text{for all }z\in I\text{ with }M^\top z=M^\top\bar y .
+\end{equation*}
+\end{lemma}
+
+The notation in the rest of this section is used only here.
+
+\subsection{The algorithm}\label{sec:boxalg}
+
+\begin{definition}[Setting]\label{def:signed}
+For the rest of this section fix data as in \Cref{lem:box}, and let $\mu=2^{-16}$. Let $A=(M,-M)$ be the matrix with the columns of $M$ and their negatives, and let $B=\abs A$ be the matrix of absolute values. For a vector $x$ on the rows let $\varphi(x)=\one-\frac12B^\top x^2$, where the square is entrywise. We write $[x]_\Delta$ for rounding every entry toward zero to a multiple of $\Delta$, and $\lceil x\rceil_\Delta$ for rounding every entry up to a multiple of $\Delta$. Let $\clip_I(x)$ be the point of $I$ that is nearest to $x$ in every coordinate.
+\end{definition}
+
+So $A$ has at most $2D$ columns, and its columns have absolute sums at most $\mu$.
+
+\Cref{alg:box} keeps positive weights $p$ on the columns of $A$, a point $x$, an average $\bar y$, and a vector $d$ on the rows. The vector $d$ stores the cost together with all past corrections. In one pass, $q(x)$ measures the error at $x$. The first three lines use it to propose a point $y$. Then the error at $y$ is measured, and the weights change according to this second error. The term $\varphi(x)$ and the factor $1+\theta$ in the second line are there to cancel terms in the proof of \Cref{lem:pass}.
+
+\begin{algorithm}[ht]
+\caption{Signed intervals}\label{alg:box}
+\KwIn{$M$, $I$, $c$, $\ell$, $\theta$, $\Delta$ as in \Cref{lem:box}.}
+\KwOut{The point $\bar y$.}
+$p\gets\one$,\quad $x\gets0$,\quad $\bar y\gets0$,\quad $d\gets\theta2^{-8\ell}c$\;
+\For{$T=64\ell/\theta$ passes}{
+ $a\gets\one+Bp$,\quad $q(x)\gets A^\top(x-\bar y)$\;
+ $\varrho\gets p\,(\varphi(x)-2q(x))$,\quad $v\gets(1+\theta)A\varrho$\;
+ $y\gets\bigl[\clip_I\bigl(x+(v-d)/a\bigr)\bigr]_\Delta$\;
+ $q\gets A^\top(y-\bar y)$\;
+ $p'\gets\lceil p(\one-q+q^2)\rceil_\Delta$,\quad $a'\gets\one+Bp'$,\quad $x'\gets[ay/a']_\Delta$\;
+ $d'\gets[(1+\theta)d-\theta v]_\Delta$\;
+ $\bar y'\gets(\bar y+\theta y)/(1+\theta)$, where entry $i$ is rounded to a multiple of $\Delta$, down if $d'_i>0$ and up otherwise\label{line:average}\;
+ replace $p,x,\bar y,d$ by $p',x',\bar y',d'$\;
+}
+\Return $\bar y$\;
+\end{algorithm}
+
+\begin{lemma}\label{lem:ranges}
+At the start of every pass of \Cref{alg:box}, $p>0$ and $\abs{x_i}\le1$ for every row $i$. In every pass, $y,\bar y,\bar y'\in I$, $\abs{q_j}\le\mu$ for every column $j$ of $A$, and $a'\ge(1-\mu)a$.
+\end{lemma}
+
+\begin{proof}
+We use induction over the passes. At the start $p=\one>0$, $x=0$, and $\bar y=0\in I$. Now consider a pass for which the claims hold at its start. The endpoints of $I$ are multiples of $\Delta$ and $0\in I$. So rounding a point of $I$ toward zero, or to a neighboring multiple of $\Delta$, stays in $I$. Hence $y\in I$, and $\bar y'\in I$ as a rounded convex combination of $\bar y$ and $y$. All entries of $y-\bar y$ have magnitude at most one, and columns of $A$ have absolute sum at most $\mu$. So $\abs{q_j}\le\mu$. Therefore $p'\ge(1-\mu)p>0$, and $a'\ge\one+(1-\mu)Bp\ge(1-\mu)a$. Finally, $\abs{x'_i}\le\abs{y_i}a_i/a'_i\le\frac12/(1-\mu)\le1$.
+\end{proof}
+
+\subsection{The change of the potential in one pass}\label{sec:pass}
+
+\begin{definition}[Potential]\label{def:boxpotential}
+Fix a point $z\in I$. For a state $(p,x,\bar y,d)$ of \Cref{alg:box} let
+\begin{equation*}
+ \Gamma=\frac{d^\top(\bar y-z)}\theta,\qquad
+ \Psi=\norm p_1+\sum_ia_i\Bigl(\frac{x_i^2}2-x_iz_i\Bigr),\qquad\text{where }a=\one+Bp .
+\end{equation*}
+\end{definition}
+
+The first number measures how well $\bar y$ does against $z$ for the current costs $d$. The second one contains the total weight and a weighted distance from $x$ to $z$. We show that their sum almost never increases, for every choice of $z$.
+
+\begin{lemma}\label{lem:pass}
+Consider a pass of \Cref{alg:box} that starts with $\norm p_1\le8D$, and let $z\in I$. Then the pass increases the sum $\Gamma+\Psi$ by at most $32D\Delta/\theta$.
+\end{lemma}
+
+\begin{proof}
+We write $\delta$ in front of a quantity for its new value minus its old value. In particular, $\delta(ax)=a'x'-ax$. First, $\sum_ia_i\le D+\mu\norm p_1<2D$. By \Cref{lem:ranges}, $\norm{p'}_1\le(1+2\mu)\norm p_1+2D\Delta\le9D$, so $\sum_ia'_i<2D$ as well.
+
+\emph{Change of $\Gamma$.} Before rounding, the new vectors are $d^\circ=(1+\theta)d-\theta v$ and $\bar y^\circ=(\bar y+\theta y)/(1+\theta)$. Since $v=(1+\theta)A\varrho$, we have $d^\circ=(1+\theta)(d-\theta A\varrho)$. Therefore
+\begin{align*}
+ \frac{(d^\circ)^\top(\bar y^\circ-z)}\theta-\Gamma
+ &=\frac{(d-\theta A\varrho)^\top\bigl(\bar y-z+\theta(y-z)\bigr)}\theta-\frac{d^\top(\bar y-z)}\theta\\
+ &=(d-\theta A\varrho)^\top(y-z)-(A\varrho)^\top(\bar y-z)\\
+ &=(d-v)^\top(y-z)+(A\varrho)^\top(y-\bar y)=(d-v)^\top(y-z)+\varrho^\top q .
+\end{align*}
+Rounding $d^\circ$ to $d'$ changes the left side by at most $D\Delta/\theta$. Rounding $\bar y^\circ$ to $\bar y'$ does not increase $(d')^\top(\bar y^\circ-z)$, by the direction chosen in line~\ref{line:average}. So
+\begin{equation}\label{eq:gammaone}
+ \delta\Gamma\le(d-v)^\top(y-z)+\varrho^\top q+\frac{D\Delta}\theta .
+\end{equation}
+
+Next we use the definition of $y$. Let $y^\circ=\clip_I(x+(v-d)/a)$, and consider a row $i$. If the clip does not change the $i$-th entry, then $(d-v)_i=-a_i(y^\circ_i-x_i)$ and $\abs{y_i-y^\circ_i}\le\Delta$, so $(d-v)_i(y_i-z_i)\le-a_i(y_i-x_i)(y_i-z_i)+a_i\Delta$. If the clip returns the upper end of the interval, then $y_i=y_i^\circ\ge z_i$ and $(v-d)_i\ge a_i(y_i-x_i)$. So $(d-v)_i(y_i-z_i)\le-a_i(y_i-x_i)(y_i-z_i)$. The lower end is symmetric. Summing over $i$, the first term of \eqref{eq:gammaone} is at most $-\sum_ia_i(y_i-x_i)(y_i-z_i)+2D\Delta$. The definition of $x'$ gives $\abs{a'_ix'_i-a_iy_i}\le a'_i\Delta$, so $\delta(ax)_i$ differs from $a_i(y_i-x_i)$ by at most $a'_i\Delta$. Together with \eqref{eq:gammaone} and $\theta\le1/16$,
+\begin{equation}\label{eq:gammatwo}
+ \delta\Gamma\le-\delta(ax)^\top(y-z)+\varrho^\top q+\frac{10D\Delta}\theta .
+\end{equation}
+
+\emph{Change of $\Psi$.} For every $i$ we have $x_i^2/2-x_iz_i=\frac12(x_i-y_i)^2+x_i(y_i-z_i)-\frac12y_i^2$. We use this identity for the old and the new state, with the same $y$. Since $\delta a=B\,\delta p$, the terms with $y_i^2$ and the change of $\norm p_1$ combine to $\varphi(y)^\top\delta p$. So
+\begin{equation}\label{eq:psichange}
+ \delta\Psi=\delta(ax)^\top(y-z)+\varphi(y)^\top\delta p+\frac12\sum_ia'_i(x'_i-y_i)^2-\frac G2,\qquad G=\sum_ia_i(y_i-x_i)^2 .
+\end{equation}
+When we add \eqref{eq:gammatwo} and \eqref{eq:psichange}, the terms with $\delta(ax)$ cancel. It remains to bound $\varrho^\top q+\varphi(y)^\top\delta p$ and the third term of \eqref{eq:psichange}.
+
+\emph{The linear terms.} Let $J=\sum_jp_jq_j^2$. We have $0\le\varphi(y)\le1$, and $\delta p$ differs from $p(-q+q^2)$ by at most $\Delta$ in each of at most $2D$ entries. So
+\begin{equation*}
+ \varrho^\top q+\varphi(y)^\top\delta p\le\sum_jp_jq_j\bigl(\varphi(x)_j-\varphi(y)_j-2q(x)_j+\varphi(y)_jq_j\bigr)+2D\Delta .
+\end{equation*}
+Write $-2q(x)_j=-2q_j-2(q(x)_j-q_j)$. The terms $-2p_jq_j^2+\varphi(y)_jp_jq_j^2$ sum to at most $-J$. Also $\abs{q(x)-q}\le B^\top\abs{x-y}$, and $\abs{\varphi(x)-\varphi(y)}\le\frac12B^\top\abs{x^2-y^2}\le B^\top\abs{x-y}$ because $\abs{x_i+y_i}\le3/2$. So the remaining terms are at most $3\sum_jp_j\abs{q_j}(B^\top\abs{x-y})_j$. By the Cauchy--Schwarz inequality applied to column $j$ of $B$, whose sum is at most $\mu$,
+\begin{equation*}
+ \sum_jp_j(B^\top\abs{x-y})_j^2\le\mu\sum_jp_j\sum_iB_{ij}(x_i-y_i)^2=\mu\sum_i(Bp)_i(x_i-y_i)^2\le\mu G .
+\end{equation*}
+A second use of the Cauchy--Schwarz inequality, over $j$ with weights $p_j$, gives
+\begin{equation}\label{eq:linear}
+ \varrho^\top q+\varphi(y)^\top\delta p\le-J+3\sqrt{\mu JG}+2D\Delta\le-\frac J2+5\mu G+2D\Delta .
+\end{equation}
+
+\emph{The square term.} By \Cref{lem:ranges}, $\abs{\delta a}\le B\abs{\delta p}\le2B(p\abs q)+\Delta B\one$. From the definition of $x'$ and $\abs{y_i}\le1/2$ we get $\abs{x'_i-y_i}\le\Delta+\abs{\delta a_i}/(2a'_i)$. Using $(s+t)^2\le2s^2+2t^2$ twice and $a'_i\ge a_i/2$,
+\begin{equation*}
+ \frac12\sum_ia'_i(x'_i-y_i)^2\le2D\Delta^2+\frac12\sum_i\frac{(\delta a_i)^2}{a_i}\le2D\Delta^2+4\sum_i\frac{(B(p\abs q))_i^2}{a_i}+\Delta^2\sum_i(B\one)_i^2 .
+\end{equation*}
+By the Cauchy--Schwarz inequality in row $i$, $(B(p\abs q))_i^2\le(Bp)_i(B(pq^2))_i\le a_i(B(pq^2))_i$. So the middle sum is at most $\sum_i(B(pq^2))_i\le\mu J$. The entries of $B\one$ sum to at most $2D\mu$, so the last sum is at most $D^2$. Hence
+\begin{equation}\label{eq:square}
+ \frac12\sum_ia'_i(x'_i-y_i)^2\le4\mu J+4D^2\Delta^2 .
+\end{equation}
+
+\emph{Total.} Adding \eqref{eq:gammatwo}, \eqref{eq:psichange}, \eqref{eq:linear}, and \eqref{eq:square}, the coefficients of $J$ and $G$ are $-\frac12+4\mu$ and $-\frac12+5\mu$, which are negative. So
+\begin{equation*}
+ \delta(\Gamma+\Psi)\le\frac{10D\Delta}\theta+2D\Delta+4D^2\Delta^2\le\frac{32D\Delta}\theta ,
+\end{equation*}
+where we used $D\Delta\le1$ and $\theta\le1/16$.
+\end{proof}
+
+\subsection{Proof of the lemma on signed intervals}\label{sec:boxproof}
+
+\begin{proof}[Proof of \Cref{lem:box}]
+\emph{Bounds at every time.} We show by induction over the passes that $\norm p_1\le8D$ and that $\Gamma+\Psi\le4D$ for all $z\in I$. At the start, $\norm p_1\le2D$ and $x=0$. So $\Psi=\norm p_1\le2D$ and $\Gamma=-2^{-8\ell}c^\top z\le D/2$, and hence $\Gamma+\Psi\le3D$. By the induction hypothesis \Cref{lem:pass} applies to all earlier passes. There are at most $T=64\ell/\theta$ of them, and $T\cdot32\Delta/\theta<1$ since $\theta\ge2^{-6\ell}$ and $\Delta=2^{-64\ell}$. So $\Gamma+\Psi\le4D$ for all $z\in I$. For the weight, use $x_i^2/2-x_iz_i\ge-z_i^2/2\ge-1/8$ to get
+\begin{equation}\label{eq:psilower}
+ \Psi\ge\norm p_1-\frac18\sum_ia_i\ge\norm p_1-\frac{D+\mu\norm p_1}8 .
+\end{equation}
+This holds for every $z\in I$. Choose $z=\bar y$ for the current $\bar y$. Then $\Gamma=0$, so $\Psi\le4D$, and \eqref{eq:psilower} gives $\norm p_1\le8D$.
+
+\emph{Small error.} We number the passes from $0$ to $T-1$. The subscript $t$ denotes the values of $p,x,\bar y,d$ at the start of pass $t$ and the values of $y,q,v$ that are computed in pass $t$. So the subscript $T$ denotes the final values. For $\abs s\le1/2$ we have $\ln(1-s+s^2)\ge-s$. Indeed, the two sides agree at $s=0$, and the derivative of their difference is $s(1+s)/(1-s+s^2)$, which has the sign of $s$. The weights are rounded up, so for every column $j$ of $A$,
+\begin{equation*}
+ -\sum_tq_{t,j}\le\ln p_{T,j}\le\ln(8D)\le\ell .
+\end{equation*}
+The last step holds since $D\le2^\ell$ and $\ell\ge32$. Each column of $M$ appears in $A$ with both signs, so $\norm{\sum_tM^\top(y_t-\bar y_t)}_\infty\le\ell$. In pass $t$ the average $\bar y$ changes by $\frac\theta{1+\theta}(y_t-\bar y_t)$ and a rounding of at most $\Delta$ per entry, and it starts at zero. The factor $\frac\theta{1+\theta}$ is the same in every pass. So $\bar y_T$ is this factor times $\sum_t(y_t-\bar y_t)$, plus the sum of the roundings, and $\norm{M^\top\bar y_T}_\infty\le\theta\ell+T\mu\Delta\le2\ell\theta$.
+
+\emph{Small cost.} Let $z\in I$ with $M^\top z=M^\top\bar y_T$. Each $v_t$ is $A$ times a vector, so $v_t^\top(\bar y_T-z)=0$. In pass $t$ the vector $d$ is multiplied by $1+\theta$, then $\theta v_t$ is subtracted, and rounding changes each entry by at most $\Delta$. Unrolling this from the end to the start gives
+\begin{equation*}
+ \theta2^{-8\ell}c^\top(\bar y_T-z)\le(1+\theta)^{-T}d_T^\top(\bar y_T-z)+\sum_{j\ge1}(1+\theta)^{-j}D\Delta\le(1+\theta)^{-T}\theta\Gamma_T+\frac{D\Delta}\theta ,
+\end{equation*}
+where $\Gamma_T$ is the final value for this $z$. By the bounds above, $\Gamma_T\le4D-\Psi_T\le5D$. Since $(1+\theta)^{1/\theta}\ge2$, we have $(1+\theta)^T\ge2^{64\ell}$. So
+\begin{equation*}
+ c^\top(\bar y_T-z)\le2^{8\ell}\Bigl(5D\,2^{-64\ell}+\frac{D\Delta}{\theta^2}\Bigr)\le2^{8\ell}\bigl(5\cdot2^{-63\ell}+2^{-51\ell}\bigr)<\frac1{16} .
+\end{equation*}
+
+\emph{Running time.} We have $\abs\varrho\le2p$, so $\abs{v_i}\le4\mu\norm p_1\le D$. Hence the entries of $d$ stay below $(1+\theta)^T\cdot2D\le e^{64\ell}2D$ in magnitude. The vectors $p$, $x$, $y$, $\bar y$, and after the first pass also $d$, consist of multiples of $\Delta$. All other vectors in a pass are formed from these, from $M$, and from $c$ by a constant number of additions, shifts, and multiplications. So all numbers have $O(\ell)$ bits. The matrix $M$ has at most $2\ell D$ nonzero entries, all signed powers of two, so a product with $A$, $A^\top$, $B$, or $B^\top$ takes $O(D\ell)$ shifts and additions. The other operations of a pass are a constant number of multiplications and rounded divisions per row and column, each with $O(\ell)$ word operations. So one pass takes $O(D\ell)$ word operations, and all $64\ell/\theta$ passes take $O(D\ell^2/\theta)$.
+\end{proof}

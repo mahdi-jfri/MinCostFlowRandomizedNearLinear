@@ -1,0 +1,135 @@
+\documentclass[11pt]{article}
+
+\usepackage{amsmath,amssymb,amsfonts,amsthm,mathtools}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[tt=false, type1=true]{libertine}
+\usepackage[varqu]{zi4}
+\usepackage[libertine]{newtxmath}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype,parskip}
+
+\usepackage{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{enumitem}
+\setlist{topsep=4pt,itemsep=2pt,parsep=1pt}
+
+\usepackage[ruled,vlined]{algorithm2e}
+\SetKwInput{KwIn}{Input}
+\SetKwInput{KwOut}{Output}
+\SetKw{Return}{return}
+\SetAlgoNoLine
+\DontPrintSemicolon
+\LinesNumbered
+
+\definecolor{ForestGreen}{rgb}{0.1333,0.5451,0.1333}
+\definecolor{DarkRed}{rgb}{0.65,0,0}
+\usepackage[bookmarks]{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=DarkRed,
+    filecolor=magenta,
+    urlcolor=cyan,
+    citecolor=ForestGreen,
+    linktocpage=true,
+    bookmarksopen=true,
+    bookmarksnumbered=true,
+    pdftitle={A Simpler Randomized Near-Linear Time Algorithm for Minimum-Cost Flow},
+    pdfauthor={MohammadTaghi Hajiaghayi, Mahdi JafariRaviz}
+}
+\usepackage[nameinlink]{cleveref}
+\usepackage{csquotes}
+\usepackage[style=alphabetic,natbib=true,maxalphanames=3,minalphanames=3,maxbibnames=99,maxcitenames=3]{biblatex}
+\addbibresource{references.bib}
+\usepackage{needspace,xurl}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\urlstyle{same}
+\allowdisplaybreaks[1]
+
+% One numbering system for all theorem-like environments.
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\AddToHook{cmd/appendix/before}{\crefalias{section}{appendix}\crefalias{subsection}{appendix}}
+\crefname{algocf}{Algorithm}{Algorithms}
+\crefname{theorem}{Theorem}{Theorems}
+\crefname{lemma}{Lemma}{Lemmas}
+\crefname{proposition}{Proposition}{Propositions}
+\crefname{corollary}{Corollary}{Corollaries}
+\crefname{definition}{Definition}{Definitions}
+\crefname{section}{Section}{Sections}
+\crefname{appendix}{Appendix}{Appendices}
+\crefname{table}{Table}{Tables}
+\crefname{figure}{Figure}{Figures}
+
+% Paper-specific operators and macros.
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\E}{\mathbb{E}}
+\DeclareMathOperator{\dist}{dist}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\tO}{\widetilde{O}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\ceil}[1]{\lceil #1\rceil}
+\newcommand{\up}[1]{\lceil #1\rceil_2}
+\newcommand{\pos}[1]{[#1]_+}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\ind}[1]{\mathbf{1}_{#1}}
+\newcommand{\Bs}{\mathcal{B}}
+\newcommand{\Vhi}{V_{\mathrm{hi}}}
+\newcommand{\Vlo}{V_{\mathrm{lo}}}
+\newcommand{\zhi}{z_{\mathrm{hi}}}
+\newcommand{\dnew}{d^{\mathrm{new}}}
+
+\setlength{\emergencystretch}{2em}
+\setcounter{tocdepth}{2}
+
+\title{A Simpler Randomized Near-Linear Time\\ Algorithm for Minimum-Cost Flow}
+\author{
+MohammadTaghi Hajiaghayi\thanks{University of Maryland. Email: \texttt{hajiaghayi@gmail.com}.}
+\qquad
+Mahdi JafariRaviz\thanks{University of Maryland. Email: \texttt{mahdijafariraviz@gmail.com}.}
+}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study exact minimum-cost flow in directed graphs with integral capacities, costs, and demands. Wice~\cite{Wice2026} recently gave a randomized algorithm that solves this problem in near-linear expected time, improving on the almost-linear time $m^{1+o(1)}$ of earlier work. We give a simpler randomized algorithm and a simpler analysis for the guarantee of Wice's algorithm. On $n$ vertices and $m$ arcs with capacities, costs, and demands of magnitude at most $U$, $C$, and $D$, our algorithm finds an integral minimum-cost flow with certifying integral prices, or a certificate that no feasible flow exists, in $O((n+m)\log^{10}(n+U+C+D))$ expected time. By a standard reduction, it consequently finds an integral maximum flow and a minimum cut in $O(m\log^{10}(nU))$ expected time. Wice's bounds have the same form with an unspecified constant in place of the exponent $10$. Every reported answer is verified, so the algorithm never errs.
+
+Our main idea is to compare all trial prices to one fixed optimum. We add a small quadratic term to the cost, which gives a single optimal flow that does not change during the algorithm. We store only vertex prices and double a price scale $O(\log(n+m+U+C+D))$ times. A convex error measures how far the prices are from the fixed optimum. Doubling the scale raises this error by a factor of at most four, and one price change per scale brings it back down. At the last scale the prices alone determine an integral optimal flow by rounding. This replaces the logarithmic barrier, the repeated refinement steps at each scale, and the stochastic gradient method with variance control in Wice's algorithm. Our price change is deterministic once a family of cuts is given. Randomness is used only to build these cuts, and they need to work only in expectation for one fixed price vector, not for all demands at once.
+\end{abstract}
+
+\newpage
+\tableofcontents
+\newpage
+
+\input{tex/01-introduction}
+\input{tex/02-overview}
+\input{tex/03-preliminaries}
+\input{tex/04-doubling-loop}
+\input{tex/05-price-change}
+\input{tex/06-price-calculation}
+\input{tex/07-signed-intervals}
+\input{tex/08-building-tests}
+
+\appendix
+\input{tex/09-stronger-tests}
+\input{tex/10-reciprocal-refinement}
+
+\needspace{10\baselineskip}
+\paragraph{AI Use Statement.}
+This work resulted from extensive interaction between the authors and OpenAI Astra 6.3, with the authors providing suggestions and critically checking Astra's responses through iterative exchanges. OpenAI Astra 6.3 and Claude Opus 5.6 were also used in writing and revising the manuscript through detailed prompts from the authors, with Gemini Neon assisting in some parts. Lean files formalizing the main theorem are available on GitHub at \url{https://github.com/mahdi-jfri/MinCostFlowRandomizedNearLinear}.
+
+\clearpage
+\printbibliography
+
+\end{document}

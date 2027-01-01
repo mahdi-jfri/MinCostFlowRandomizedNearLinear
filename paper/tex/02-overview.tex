@@ -1,0 +1,56 @@
+% !TEX root = ../main.tex
+\section{Technical Overview}\label{sec:overview}
+
+This section tells the story of the algorithm without proofs.
+
+\paragraph{Splitting arcs.}
+Following Wice, we drop arcs of capacity zero and add a root vertex with two expensive arcs to every other vertex. Their capacities are chosen so that sending half the capacity along every arc meets all demands. Next we replace each arc $i$ from $v$ to $w$ by a private vertex $p_i$ and two edges, as in \Cref{fig:split}. The edge from $p_i$ to $w$ carries the flow $f_i$ and has a cost. The edge from $p_i$ to $v$ carries the unused capacity $u_i-f_i$ and is free. Now the only constraints are that all amounts are nonnegative and that every vertex has the right net inflow. The point where every arc is half full is strictly inside the feasible region.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>={Stealth[length=2.2mm]},vtx/.style={circle,draw,minimum size=7mm,inner sep=0pt,font=\small},pvt/.style={circle,draw,fill=black!10,minimum size=7mm,inner sep=0pt,font=\small},lab/.style={font=\small}]
+\node[vtx] (v) at (0,0) {$v$};
+\node[vtx] (w) at (4.2,0) {$w$};
+\draw[->] (v) -- node[lab,above] {flow $f_i$} node[lab,below] {capacity $u_i$, cost $c_i$} (w);
+\node at (5.4,0) {$\Longrightarrow$};
+\node[vtx] (v2) at (6.6,0) {$v$};
+\node[pvt] (p) at (9.4,0) {$p_i$};
+\node[vtx] (w2) at (12.2,0) {$w$};
+\draw[->] (p) -- node[lab,above] {$u_i-f_i$} node[lab,below] {free} (v2);
+\draw[->] (p) -- node[lab,above] {$f_i$} node[lab,below] {cost $c_i$} (w2);
+\end{tikzpicture}
+\caption{Splitting an arc. The private vertex $p_i$ supplies $u_i$ units, so the two amounts always sum to the capacity.}
+\label{fig:split}
+\end{figure}
+
+\paragraph{A fixed quadratic optimum.}
+Let $\eta$ be the vector of costs on the split edges, multiplied by a large power $N^5$, where $N$ is polynomial in the input data. We look at the feasible vector $y$ that minimizes $\eta^\top y+\norm{y}_2^2/2$. Since the costs are multiplied by such a large number, the quadratic term is a tiny perturbation, and the cost of $y$ is very close to the least cost. The quadratic term makes the optimum unique and gives a simple optimality condition. There are prices $P_*$ on the vertices such that the reduced cost
+\begin{equation*}
+ g_e=\eta_e+y_e-(\text{difference of }P_*\text{ along }e)
+\end{equation*}
+is nonnegative on every edge and zero wherever $y_e>0$. We never compute $y$ or $P_*$. They only appear in the analysis, and they do not change during the algorithm.
+
+\paragraph{Prices define a trial flow.}
+The algorithm stores prices $P$ and a scale $\gamma$. On each edge let $s_e$ be $\gamma$ times the current reduced cost, which is $\eta_e$ minus the difference of $P$ along $e$. We read the negative part $X_e=\max(0,-s_e)$ as a trial amount of flow, in units where the optimum is $Y_e=\gamma y_e$. If the prices were exactly $P_*$, then $s=\gamma(g-y)$, so the trial amount would be exactly $Y$ and the positive part of $s$ would be exactly $Z=\gamma g$. In general we measure the distance from this ideal by
+\begin{equation*}
+ E_e(s)=(X_e-Y_e)^2+2Y_e\max(0,s_e)+Z_e\Bigl(X_e+\frac1{1+\max(0,s_e)}\Bigr).
+\end{equation*}
+The first term controls the flow error. The second term says that an edge used by the optimum should not have positive reduced cost. The third term says that an edge with positive optimal reduced cost should carry no trial flow and should have a large reduced cost. This error is a convex function of $s_e$. We do not know its value, since we do not know $Y$ and $Z$. We only prove that it stays small.
+
+\paragraph{Doubling the scale.}
+We start with a scale $\gamma$ so small that $P=0$ has error at most a constant per edge. When $\gamma$ doubles and the prices stay fixed, all of $s$, $X$, $Y$, and $Z$ double, and the total error $E$ grows by a factor of at most four. One price change then brings it down by a factor of four again. So $E$ stays below a constant times the number of edges for the whole run, while the scale grows from $N^{-10}$ to $N^8$. At the end $E$ is still at most $N^2$. The first term of the error then gives $\abs{X_e-Y_e}\le N$ on every edge. Dividing by $\gamma=N^8$, we see that the trial flow $X/\gamma$ agrees with $y$ up to $N^{-7}$.
+
+\paragraph{Why the final prices determine the flow.}
+We take the trial amounts, round them to a fine grid, and then round them to integers with Euler circuits, a standard technique. The small imbalance caused by the error is sent along temporary arcs whose total flow is less than one, and it disappears in the same rounding. No linear system or flow problem is solved. The rounding never moves an arc that is already empty or full. So if the integral flow leaves room on an arc, then the fixed optimum $y$ also left noticeable room, and then the second term of the error shows that the corresponding reduced cost is almost nonnegative. After rounding all prices by one common shift, every remaining reduced cost is an integer greater than $-1$, hence nonnegative. This certifies that the integral flow is optimal.
+
+\paragraph{One price change.}
+It remains to bring the error down by a factor of four at a fixed scale. The unknown target change is $\chi=\gamma(P_*-P)$, and the ideal change of the trial flow is $Y-X$. On each edge we choose a power of two $a_e$ close to $1/(1+\max(0,s_e))$, which is the sensitivity of the edge. The error bound shows that $\sum_e\abs{Y_e-X_e}/a_e$ and $\sum_ea_e\abs{\text{difference of }\chi\text{ along }e}$ are both at most linear in the number of edges.
+
+We want to write $\chi$ in few coordinates. Suppose we have a family of vertex sets, called \emph{tests}, such that every edge crosses only polylogarithmically many of them, and suppose that $\chi$ is a combination of indicator vectors of tests whose total cost is within a polylogarithmic factor of the weighted variation above. Then the search for a price change becomes a problem over the coefficients of the tests. There is a pair of unknown vectors, one on edges and one on tests, that would be a solution. The algorithm knows only the net inflow that is missing in each test, which can be computed from the current prices and the demands.
+
+The problem is solved approximately by a deterministic calculation. On every edge a \emph{row rule} takes one number and splits it into a proposed change of flow and a proposed change of price. The rule picks a trial flow $x$ and a trial slack $l$ that are both positive and whose product is close to one. This guarantees that the average of the proposals over the run has small error when measured by the convex function $E$. The calculation keeps one number per edge and per test and updates it only when it has moved enough. The proof uses a skew-symmetric matrix that couples the two sides, so the cross terms cancel exactly.
+
+\paragraph{Where randomness is used.}
+The tests come from a hierarchy of partitions of the vertex set, built from the bottom up. Each new level halves the total capacity between blocks. To find the next partition, we start again with the whole vertex set as one part and play several rounds. In each round we solve a rough flow problem inside the current parts, using the levels built so far as tests, and split each part along the cut that the flow leaves saturated. Each vertex has a name, and the current bit of its name decides whether the vertex acts as a source or as a sink. After the split, vertices copy names from their partners in the flow. This is the only step that uses random bits. Copying along flow paths is cheap for any fixed price vector, because the price difference between partners is paid for by the price differences along the path. After enough rounds all names in a part agree, so the prices in the part are close to one common value on average. A last split keeps the old blocks on the vertices at which the rounds cut too much, and uses the new parts elsewhere.
+
+The price vector $\chi$ is fixed before the cuts are drawn. So it is enough that the cuts work for one fixed vector in expectation. This weaker requirement is what makes the construction short.

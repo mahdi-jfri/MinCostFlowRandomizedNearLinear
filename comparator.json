@@ -1,0 +1,14 @@
+{
+  "challenge_module": "MinCostFlowRandomizedNearLinear.Comparator.Challenge",
+  "solution_module": "MinCostFlowRandomizedNearLinear.Comparator.Solution",
+  "theorem_names": [
+    "MinCostFlowRandomizedNearLinear.theorem_1_1"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

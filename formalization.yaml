@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): https://github.com/mathlib-initiative/formalization.yaml
+
+version: "v0.4"
+
+project:
+  name: "Minimum-cost flow in randomized near-linear time"
+  description: >-
+    A Lean 4 formalization of Theorem 1.1 of M. Hajiaghayi and M. JafariRaviz, A Simpler Randomized
+    Near-Linear Time Algorithm for Minimum-Cost Flow. It gives one randomized word-RAM program and
+    constants k and K such that, on every directed multigraph with n >= 1 vertices, m arcs, integral
+    capacities at most U, and integral costs and net inflows of magnitude at most C and D, every answer
+    of the program is correct: an integral minimum-cost flow with integral certifying prices, or an
+    infeasibility certificate. The expected number of steps is at most K (n+m) log^10(n+U+C+D), and
+    the expected number of random bits is at most K log^4(2+n+m+U+C+D), at every word size of at least
+    k (floor(log_2(2+n+m+U+C+D)) + 1) bits. In these two bounds, log x means log_2(max(2, x)).
+  authors: ["Mahdi JafariRaviz"]
+  responsible_maintainers: ["Mahdi JafariRaviz"]
+  license: "Apache-2.0"
+
+sources:
+  - title: "A Simpler Randomized Near-Linear Time Algorithm for Minimum-Cost Flow"
+    authors: ["MohammadTaghi Hajiaghayi", "Mahdi JafariRaviz"]
+    type: "paper"
+    location: "paper/main.tex; Theorem 1.1, and the numbered results of Sections 4 to 8"
+    relationship: "formalizes"
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/google-deepmind/formal-papers"
+    relationship: "builds-on"
+    note: >-
+      PaperLib. The statement uses its directed multigraphs. Four of its modules are copied, unchanged
+      from commit 73c76b4, in vendor/PaperLib.
+  - id: "https://github.com/cslib-community/cslib-frontier"
+    relationship: "builds-on"
+    note: "The randomized word RAM of the statement, and the program logic that the proofs use."
+
+classification:
+  arxiv: ["cs.DS", "math.OC"]
+  msc2020: ["68W20", "68W40", "90C35", "05C21"]
+
+status:
+  scope: >-
+    Theorem 1.1 of the paper, with no hypotheses, and all numbered results of Sections 4 to 8. The
+    remarks on other flow problems in Section 4.10 and the two appendices are not formalized.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "MinCostFlowRandomizedNearLinear.theorem_1_1"
+      file: "MinCostFlowRandomizedNearLinear/Comparator/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+  notes: >-
+    AI agents wrote all of the Lean code, under the direction of the author. This includes the
+    statement files (MinCostFlowRandomizedNearLinear/Statement/). AI models also had a part in the
+    paper itself. The mathematical work resulted from extensive interaction between the authors and
+    OpenAI Astra 6.3. OpenAI Astra 6.3 and Claude Opus 5.6 were used in writing and revising the
+    manuscript, with Gemini Neon assisting in some parts. The AI Use Statement in paper/main.tex gives
+    the details.
+
+fidelity:
+  divergences: >-
+    The statement of Theorem 1.1 makes these modelling choices. The machine is the randomized word RAM
+    of cslib-frontier with addition, subtraction and shifts as its only word operations, and every random
+    number is a single uniform bit. The input lists n, m, the arcs and the net inflows, and an integer is
+    written as twice its absolute value, plus one if it is negative. The bounds hold at every word size w
+    at least k(floor(log_2 B_1) + 1), for a constant k and B_1 = 2+n+m+U+C+D. The docstrings of
+    MinCostFlowRandomizedNearLinear/Statement/ give the details. The proof follows the paper. Some
+    results are written differently. An attempt of Algorithm 2 draws all its random bits at its start.
+    Lemma 5.6 takes D and L as integers. A step in the running time of Lemma 8.15 may take O(kappa) word
+    operations, and the bound of Lemma 8.29 is the paper's. FORMALIZATION.md lists the others.
+
+review:
+  status: "self-assessed"
+  reviewers: ["Mahdi JafariRaviz"]
+  notes: >-
+    The author checked that the statement of Theorem 1.1 and the definitions it uses match the paper,
+    with the differences listed under fidelity.
+    MinCostFlowRandomizedNearLinear/Comparator/Challenge.lean holds all of them. Lean's kernel checks
+    every proof, so the trust in the result rests on the statement, not on how the proof was written.
+
+alignment:
+  namespace: "MinCostFlowRandomizedNearLinear"
+  statements:
+    - source: "Theorem 1.1"
+      lean: "MinCostFlowRandomizedNearLinear.theorem_1_1"
+      module: "MinCostFlowRandomizedNearLinear/Comparator/Solution.lean"
+      status: "proved"

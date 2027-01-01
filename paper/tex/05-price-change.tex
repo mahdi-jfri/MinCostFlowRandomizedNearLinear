@@ -1,0 +1,243 @@
+% !TEX root = ../main.tex
+\section{One Price Change}\label{sec:phase}
+
+In this section we prove \Cref{lem:price}. The scale $\gamma$ is fixed, and the current prices $P$ have error at most $D/8$. We want new prices with error at most $D/32$. The ideal change is $P_*-P$, but we do not know $P_*$.
+
+The proof uses two tools. The first is a family of vertex sets, called tests. They serve as coordinates in which the ideal change has a cheap description (\Cref{lem:cut}). The second is a deterministic calculation that finds a price change in these coordinates using only the net inflow that is missing in each test (\Cref{lem:compare}). The two tools are stated here and proved in \Cref{sec:static,sec:local}. The link between them is a rule for single edges, which we design in \Cref{sec:rule}.
+
+\subsection{Tests}\label{sec:tests}
+
+Every edge $e$ gets a scale $a_e$. A price change that changes the difference along $e$ by $x$ will have weight $a_e\abs x$.
+
+\begin{definition}[Tests and test matrix]\label{def:tests}
+Consider a graph with incidence matrix $\Bs$ and with a power of two $a_e$ for every edge $e$. A \emph{test} is a vertex set $S$ with $\partial S\ne\emptyset$. For a list of tests $S_1,S_2,\ldots$ let $V_j=2^{16}\up{a(\partial S_j)}$. The \emph{test matrix} $M$ has one row per edge and one column per test, and
+\begin{equation*}
+ M_{ej}=\frac{a_e(\Bs^\top\ind{S_j})_e}{V_j} .
+\end{equation*}
+\end{definition}
+
+The entry $M_{ej}$ is $\pm a_e/V_j$ if $e\in\partial S_j$ and zero otherwise. So nonzero entries are signed powers of two, and every column has absolute sum $a(\partial S_j)/V_j\le2^{-16}$. If prices are changed by $\sum_j(\pi_j/V_j)\ind{S_j}$, then the difference along $e$, multiplied by $a_e$, changes by $(M\pi)_e$.
+
+\begin{definition}[Parameters for tests]\label{def:kappa}
+For an integer $h\ge64$ let $\kappa=\up{256h}$, let $Q_0=2^{38}\kappa^4$, and let $Q$ be the least power of four with $Q\ge2^{30}\kappa Q_0$.
+\end{definition}
+
+\begin{lemma}[Tests for one price vector]\label{lem:cut}
+Let $h\ge64$ and $N=2^h$, and take $\kappa$ and $Q$ from \Cref{def:kappa}. There is a randomized algorithm with the following guarantee. The input is a graph of size $\sigma\le N$ with incidence matrix $\Bs$ and with a power of two $N^{-20}\le a_e\le N^{20}$ for every edge $e$. The output is a list of tests, and for every edge $e$ the list of tests $S$ with $e\in\partial S$. The number of tests is less than twice the number of vertices, and every vertex lies in at most $\kappa$ tests.
+
+Let $M$ be the test matrix. For every outcome there is a linear map that sends every price vector $\chi$ to a vector $\pi$ on the tests with $M\pi=a\,\Bs^\top\chi$. For every $\chi$ that is fixed before the random bits are drawn, with probability at least $1-1/(1024\kappa)$ this vector satisfies
+\begin{equation*}
+ \norm\pi_1\le\frac Q2\norm{a\,\Bs^\top\chi}_1 .
+\end{equation*}
+The algorithm takes $O(\sigma\kappa^9)$ word operations on words of $\Omega(h)$ bits and uses $O(\kappa^3)$ random bits.
+\end{lemma}
+
+\Cref{sec:static} proves this lemma. An edge can only cross a test that contains one of its two ends. So every row of $M$ has at most $2\kappa$ nonzero entries.
+
+\subsection{A deterministic price calculation}\label{sec:interface}
+
+The second tool works for any sparse matrix with small column sums. It has unknown vectors $u_*$ on rows and $\pi$ on columns, and it is given only $r=M^\top u_*$. Each row has a rule that splits a real number into a part $u$, which competes with $u_*$, and a part $w$, which competes with $M\pi$.
+
+\begin{definition}[Row rules]\label{def:rowrule}
+A \emph{row rule} is a function that maps every real number $z$ to a pair $(u,w)$ of real numbers with $u+w=z$ and $\abs u\le1+\abs z$. Suppose every row $e$ of a matrix $M$ has a row rule $z\mapsto(u_e(z),w_e(z))$. For a vector $z$ on the rows let $u(z)$ and $w(z)$ be the vectors with entries $u_e(z_e)$ and $w_e(z_e)$.
+
+A \emph{row average} assigns to each row $e$ finitely many arguments with nonnegative weights that sum to one. For a function $\phi_e$ of the argument, $\overline{\phi}_e$ denotes the weighted sum of its values at these arguments. In particular $\bar u$ and $\bar w$ are the vectors with entries $\bar u_e$ and $\bar w_e$.
+\end{definition}
+
+In our use, $u(z)$ is a proposed change of flow and $w(z)$ is a proposed change of price. The vectors $u_*$ and $M\pi$ are the unknown ideal changes. The next definition asks that the product of the two deviations from these ideal changes, summed over the rows, is never very negative. In \Cref{lem:trial} this product bounds the convex error.
+
+\begin{definition}[Witness]\label{def:witness}
+Let $M$ be a matrix whose rows have row rules, let $r$ be a vector on its columns, and let $D\ge1$ and $\eps>0$. A \emph{witness} is a pair of a vector $u_*$ on the rows and a vector $\pi$ on the columns such that $M^\top u_*=r$, $\norm{u_*}_1\le2D$, $\norm\pi_1\le D$, and for every vector $z$ on the rows
+\begin{equation*}
+ J(z)=\bigl(u(z)-u_*\bigr)^\top\bigl(w(z)-M\pi\bigr)\ge-2^{14}\eps D .
+\end{equation*}
+The number $J(z)$ is a sum over the rows. For a row average, $\overline J$ denotes the sum over the rows $e$ of the average of $(u_e-u_{*,e})(w_e-(M\pi)_e)$.
+\end{definition}
+
+\begin{lemma}[Deterministic price calculation]\label{lem:compare}
+Let $h\ge128$ be an integer and $N=2^h$. Let $1\le D\le N$ and $1\le L\le N$, and let $\eps$ be a power of two with $N^{-4}\le\eps\le1/16$. Let $M$ be a matrix with at most $D$ rows and at most $LD$ columns and at most $L$ nonzero entries per row. Suppose its nonzero entries are signed powers of two and its columns have absolute sums at most $2^{-16}$. Let the rows of $M$ have row rules, and let $r$ be a vector on the columns. There is a deterministic algorithm that returns a vector $\bar v$ on the columns or reports failure, with the following guarantees.
+\begin{enumerate}[label=(\alph*)]
+\item If a witness exists, then the algorithm returns a vector $\bar v$, and there is a row average that satisfies, for every witness,
+\begin{equation*}
+ \norm{M^\top\bar u-r}_\infty\le\frac{4\eps}3,\qquad
+ \norm{\bar w-M\bar v}_\infty\le64\eps,\qquad
+ \overline J+\eps\norm{\bar v}_1\le128\eps D .
+\end{equation*}
+\item Suppose the entries of $M$ are dyadic numbers with $O(h)$ bits, words have $\Omega(h)$ bits, and every entry of $r$ is given by a dyadic number with $O(h)$ bits up to an absolute error of $\eps/512$. Let $\tau\ge h$ be a bound on the number of word operations that suffice to compute $u_e(z)$ for a row $e$ and a dyadic number $z$ with $O(h)$ bits, up to an absolute error of $\eps/(1024\sqrt L)$. Then the algorithm uses only these data, and it stops within $O(DL^2h\tau/\eps)$ word operations, whether or not a witness exists. The entries of $\bar v$ have $O(h)$ bits and are integer multiples of $\eps/(256\up{\sqrt L}^2)$.
+\end{enumerate}
+\end{lemma}
+
+\Cref{sec:local} proves this lemma. The algorithm never sees a witness, and it does not list the row average. Later we use only the second and the third bound in part (a). The first bound says that the averaged proposal $\bar u$ nearly has the required column sums $r$.
+
+\subsection{The ideal change}\label{sec:ideal}
+
+We now return to the split instance. \Cref{def:state} collects the data of one price change.
+
+\begin{definition}[Data of one price change]\label{def:state}
+Consider a split instance with parameters $N=2^h$ and $D=2^{18}k$ and with the vectors $y,P_*,g$ of \Cref{lem:pair}. Let $\gamma$ be a power of two with $N^{-10}\le\gamma\le N^8$, and let $P$ be grounded prices. Let $s=\gamma(\eta-\Bs^\top P)$ and
+\begin{equation*}
+ X=\pos{-s},\qquad Y=\gamma y,\qquad Z=\gamma g,\qquad a_e=\frac1{\up{1+\pos{s_e}}}\text{ for every edge }e .
+\end{equation*}
+Take $\kappa$ and $Q$ from \Cref{def:kappa}, and let $\alpha=2^{-16}$ and $\eps=2^{-28}/Q$. For a list of tests $S_j$ with numbers $V_j$ as in \Cref{def:tests}, let
+\begin{equation*}
+ r_j=\frac{(\gamma d-\Bs X)(S_j)}{V_j} .
+\end{equation*}
+\end{definition}
+
+The number $r_j$ is the net inflow that the trial flow $X$ misses in the test $S_j$, divided by $V_j$. The algorithm can compute all numbers in \Cref{def:state} except $y$, $P_*$, $g$, $Y$, and $Z$. The next lemma says that the unknown ideal change has moderate size in the units given by $a$.
+
+\begin{lemma}\label{lem:ideal}
+In the setting of \Cref{def:state}, suppose $E_\gamma(s)\le D/8$. Then the following holds.
+\begin{enumerate}[label=(\alph*)]
+\item For every edge $e$ we have $N^{-19}\le a_e\le1/(1+\pos{s_e})\le F(s_e)$ and $1/a_e\le2(1+\pos{s_e})$.
+\item Let $u_*=(Y-X)/a$ and $q_*=a\,\Bs^\top\bigl(\gamma(P_*-P)\bigr)$. Then $q_*=a(s+Y-Z)$, and $\norm{u_*}_1\le D$ and $\norm{q_*}_1\le D$.
+\item For every list of tests with test matrix $M$, we have $M^\top u_*=r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part (a), $x\le\up x<2x$ for every $x>0$. This gives both inequalities that compare $a_e$ with $1+\pos{s_e}$, and $1/(1+\pos{s_e})\le F(s_e)$ holds by the definition of $F$. By \Cref{lem:range}, $\pos{s_e}\le N^{18}$, so $1/a_e\le2(1+N^{18})\le N^{19}$.
+
+For part (b), \Cref{lem:pair} gives $\gamma\Bs^\top P_*=\gamma(\eta+y-g)=\gamma\eta+Y-Z$, and $\gamma\Bs^\top P=\gamma\eta-s$. Subtracting gives $q_*=a(s+Y-Z)$.
+
+We bound both vectors on one edge $e$ and omit the index $e$. Write $E$ for $E_{\gamma,e}(s_e)$. By part (a) and since $X\pos s=0$,
+\begin{equation*}
+ \abs{u_*}\le2(1+\pos s)\abs{Y-X}=2\abs{Y-X}+2Y\pos s\le2\sqrt E+E .
+\end{equation*}
+The last step is \Cref{lem:error}(a). Next, $s=\pos s-X$ and $a\le1$. So
+\begin{equation*}
+ \abs{q_*}\le a\pos s+a\abs{Y-X}+aZ\le1+\sqrt E+ZF(s)\le1+\sqrt E+E ,
+\end{equation*}
+where we used $a\pos s\le1$ and $a\le F(s)$ from part (a). Since $\sqrt E\le1+E$, both numbers are at most $2+3E$. Summing over the $2k$ edges gives $\norm{u_*}_1,\norm{q_*}_1\le4k+3D/8\le D$.
+
+For part (c), the entry of $M^\top u_*$ at a test $S_j$ is $\sum_e(\Bs^\top\ind{S_j})_e(Y-X)_e/V_j=(\Bs(Y-X))(S_j)/V_j$. This equals $r_j$ because $\Bs Y=\gamma\Bs y=\gamma d$.
+\end{proof}
+
+\subsection{The rule on one edge}\label{sec:rule}
+
+We need a row rule for every edge. Its output $u$ should be a proposed change of flow, in units of $a$, and its output $w$ should be a proposed change of price. We obtain both from a trial flow $x$ and a trial slack $l$. Both are positive, and their product is close to one. This mimics the reciprocal relation between flow and slack in a barrier method, but only on the scale of one unit.
+
+\begin{definition}[Edge rule]\label{def:rule}
+In the setting of \Cref{def:state}, fix an edge and omit its index. Let $p=a/\sqrt Q$ and $\lambda=p^2$. For a real number $z$ let
+\begin{equation*}
+ t=X+az-\lambda s,\qquad \nu=\frac\lambda{p+\abs t},\qquad
+ x=\frac{\pos t+\nu}{1+\lambda},\qquad l=\frac{\pos{-t}+\nu}\lambda ,
+\end{equation*}
+and
+\begin{equation*}
+ u=\frac{x-X}a,\qquad w=\frac{a(s-l+x)}Q .
+\end{equation*}
+\end{definition}
+
+The condition $u+w=z$ turns into $(1+\lambda)x-\lambda l=t$. Together with $xl=1$ this would be a quadratic equation. We avoid square roots. We split $t$ into its positive and its negative part and add the small number $\nu$ to both. Then $x$ and $l$ are positive, and their product is still close to one.
+
+\begin{lemma}\label{lem:rule}
+For every real $z$, the numbers in \Cref{def:rule} satisfy $x,l>0$, $u+w=z$, $\abs u\le1+\abs z$, and $3/8\le xl\le1$. In particular, $z\mapsto(u,w)$ is a row rule.
+\end{lemma}
+
+\begin{proof}
+Since $\nu>0$, both $x$ and $l$ are positive. We have $(1+\lambda)x-\lambda l=\pos t-\pos{-t}=t$ and $a^2/Q=\lambda$. So
+\begin{equation*}
+ u+w=\frac{x-X+\lambda(s-l+x)}a=\frac{(1+\lambda)x-\lambda l-X+\lambda s}a=\frac{t-X+\lambda s}a=z .
+\end{equation*}
+
+For the bound on $u$, observe that $\pos{X-\lambda s}=(1+\lambda)X$. Indeed, if $s<0$ then $X=-s$, and if $s\ge0$ then both sides are zero. Hence
+\begin{equation*}
+ (1+\lambda)\abs{x-X}=\bigl\lvert\pos t-\pos{X-\lambda s}+\nu\bigr\rvert\le\abs{t-(X-\lambda s)}+\nu\le a\abs z+a .
+\end{equation*}
+In the last step we used $\nu\le\lambda/p=p\le a$. Dividing by $a$ gives $\abs u\le1+\abs z$.
+
+For the product, one of $\pos t$ and $\pos{-t}$ is zero and the other is $\abs t$. So $xl=\nu(\abs t+\nu)/(\lambda(1+\lambda))$. Let $\xi=p/(p+\abs t)$, which lies in $(0,1]$. Then $\nu=p\xi$ and $\abs t=p(1/\xi-1)$. Therefore
+\begin{equation*}
+ xl=\frac{p\xi\cdot p(1/\xi-1+\xi)}{\lambda(1+\lambda)}=\frac{1-\xi+\xi^2}{1+\lambda} .
+\end{equation*}
+The numerator lies in $[3/4,1]$, and $0<\lambda\le1$ since $a\le1\le Q$. So $3/8\le xl\le1$.
+\end{proof}
+
+If we used the trial slack and the trial flow of an edge as its new state, the scaled reduced cost would be $l-x$. The next lemma bounds the error of this state by the product that appears in \Cref{def:witness}. This is why the rule was designed in this way.
+
+\begin{lemma}\label{lem:trial}
+In the setting of \Cref{def:state}, let $u_*=(Y-X)/a$ and $q_*=a(s+Y-Z)$. Let $u,w,x,l$ be the numbers of \Cref{def:rule} for an edge $e$ and any real $z$. Then, omitting the index $e$,
+\begin{equation*}
+ Q(u-u_*)\Bigl(w-\frac{q_*}Q\Bigr)+xl=(x-Y)^2+Zx+Yl\ge\tfrac14E_{\gamma,e}(l-x) .
+\end{equation*}
+\end{lemma}
+
+\begin{proof}
+We have $u-u_*=(x-Y)/a$. By the definitions of $w$ and $q_*$, we have $w-q_*/Q=a(x-l-Y+Z)/Q$. So the first term on the left is
+\begin{equation*}
+ (x-Y)(x-l-Y+Z)=(x-Y)^2-xl+Yl+Zx-YZ .
+\end{equation*}
+Since $YZ=\gamma^2yg=0$ by \Cref{lem:pair}, the equality follows.
+
+For the inequality, use the formula in \Cref{lem:error}(b) for the number $l-x$. Since $x,l>0$ we have $\pos{x-l}^2\le x^2$, and so
+\begin{equation*}
+ \pos{x-l}^2+2Y(l-x)+Y^2\le x^2-2Yx+Y^2+2Yl=(x-Y)^2+2Yl .
+\end{equation*}
+It remains to show $F(l-x)\le4x$. Recall $xl\ge3/8$ from \Cref{lem:rule}. If $l<x$, then $x^2>xl>1/4$, so $x>1/2$ and $F(l-x)=x-l+1\le x+1\le3x$. If $l\ge x\ge1$, then $F(l-x)\le1\le x$. If $l\ge x$ and $x<1$, then $x(1+l-x)=x(1-x)+xl\ge1/4$, so $F(l-x)=1/(1+l-x)\le4x$. Hence $E_{\gamma,e}(l-x)\le(x-Y)^2+2Yl+4Zx$, which is at most four times $(x-Y)^2+Zx+Yl$.
+\end{proof}
+
+\subsection{The new prices}\label{sec:newprice}
+
+\Cref{alg:price} is the algorithm of \Cref{lem:price}. It moves almost all the way to the prices that the calculation suggests. The factor $1-\alpha$ keeps a small part of the old state. This leaves room for the numerical error of the calculation, as \Cref{lem:room} shows.
+
+\begin{algorithm}[ht]
+\caption{One price change}\label{alg:price}
+\KwIn{A split instance with parameters $N=2^h$ and $D$, a scale $\gamma$, and grounded prices $P$.}
+\KwOut{New grounded prices $P'$, or failure.}
+compute $s=\gamma(\eta-\Bs^\top P)$, $X=\pos{-s}$, and $a_e=1/\up{1+\pos{s_e}}$ for every edge $e$\;
+\lIf{some $a_e$ is less than $N^{-20}$}{\Return failure}
+find tests $S_1,S_2,\ldots$ for the split graph and $a$ by \Cref{lem:cut}\;
+compute $r_j=(\gamma d-\Bs X)(S_j)/V_j$ for every test, with $V_j$ from \Cref{def:tests}\;
+run the algorithm of \Cref{lem:compare} on the test matrix $M$, on $r$, and on the edge rules of \Cref{def:rule}, with $\eps=2^{-28}/Q$ and with $256h$ in place of $h$. If it reports failure, \Return failure\;
+let $\bar v$ be its output and $P'=P+\dfrac{(1-\alpha)Q}\gamma\displaystyle\sum_j\dfrac{\bar v_j}{V_j}\ind{S_j}$\;
+ground $P'$ at the root and \Return it\;
+\end{algorithm}
+
+\begin{lemma}\label{lem:room}
+In the setting of \Cref{def:state}, let $\delta$ be a vector on the edges with $\abs{\delta_e}\le(1+\pos{s_e})/16$ for every edge $e$. Then $E_\gamma(s+\delta)\le4E_\gamma(s)+2k$.
+\end{lemma}
+
+\begin{proof}
+Fix an edge and omit its index. Write the change as $t(1+\pos s)$ with $\abs t\le1/16$. We make it in two steps, first from $s$ to $s_1=s+t\pos s$ and then from $s_1$ to $s_1+t$. For a real number $s'$ let $G(s')$ be the sum of the first two terms of the error of $s'$ on this edge in \eqref{eq:error}.
+
+\emph{First step.} If $s\le0$, nothing changes. If $s>0$, then $s_1=(1+t)s$ is also positive, and $G(s_1)=Y^2+2Y(1+t)s\le2G(s)$. Also $F(s_1)=1/(1+(1+t)s)\le2F(s)$.
+
+\emph{Second step.} The slope of $F$ is $-1$ for negative arguments, where $F\ge1$. For positive arguments $s'$ it is $-1/(1+s')^2$, and $F(s')=1/(1+s')$. So $\abs{F'}\le F$ everywhere, and hence $F(s_1+t)\le\exp(\abs t)F(s_1)\le2F(s_1)$. By \Cref{lem:error}(b), $G(s')=\pos{-s'}^2+2Ys'+Y^2$, so $G'(s')=2(Y-\pos{-s'})$. This derivative changes by at most $2\abs\xi$ when its argument changes by $\xi$, and its magnitude is at most $2\sqrt{G(s')}$ since $G(s')\ge(\pos{-s'}-Y)^2$. Integrating $G'$ from $s_1$ to $s_1+t$ gives
+\begin{equation*}
+ G(s_1+t)\le G(s_1)+2\abs t\sqrt{G(s_1)}+t^2=\bigl(\sqrt{G(s_1)}+\abs t\bigr)^2\le2G(s_1)+1 .
+\end{equation*}
+
+Together, $G$ grows to at most $4G(s)+1$ and $F$ to at most $4F(s)$. Summing $G+ZF$ over the $2k$ edges gives the claim.
+\end{proof}
+
+\begin{proof}[Proof of \Cref{lem:price}, given \Cref{lem:cut,lem:compare}]
+We show that \Cref{alg:price} has the claimed properties.
+
+\emph{The error.} We are in the setting of \Cref{def:state}. Suppose $E_\gamma(s)\le D/8$. We first check the hypotheses of the two lemmas. The split graph has $n+1+k$ vertices and $2k$ edges, so its size is at most $N$. By \Cref{lem:ideal}(a), the edge scales lie in $[N^{-19},1]$. So \Cref{lem:cut} applies. The prices $\gamma(P_*-P)$ do not depend on the random bits of this call. So with probability at least $1-1/(1024\kappa)\ge1-1/(1024h)$ there is a vector $\pi'$ with $M\pi'=a\,\Bs^\top(\gamma(P_*-P))=q_*$ and $\norm{\pi'}_1\le(Q/2)\norm{q_*}_1\le QD/2$. We assume from now on that this happens, and let $\pi=\pi'/Q$. Then $M\pi=q_*/Q$ and $\norm\pi_1\le D$.
+
+The matrix $M$ has $2k\le D$ rows and fewer than $2(n+1+k)\le D$ columns, and each row has at most $L=2\kappa$ nonzero entries. Its columns have absolute sums at most $2^{-16}$. The number $\eps$ is a power of two and is at least $2^{-1024h}$. So $M$ and $\eps$ satisfy the hypotheses of \Cref{lem:compare} with $256h$ in place of $h$. We claim that $(u_*,\pi)$ is a witness. By \Cref{lem:ideal}, $M^\top u_*=r$ and $\norm{u_*}_1\le D$. By \Cref{lem:trial}, every row of $J(z)$ is at least $-xl/Q\ge-1/Q$. So $J(z)\ge-2k/Q\ge-16k/Q=-2^{14}\eps D$, as needed. Hence \Cref{lem:compare}(a) gives $\bar v$ and a row average with its three bounds. We use the last two.
+
+Average \Cref{lem:trial} over the arguments of each row and sum over the rows. With the third bound of \Cref{lem:compare}(a) and $xl\le1$ we get that the sum over the edges of the averages of $E_{\gamma,e}(l-x)$ is at most
+\begin{equation*}
+ 4\bigl(Q\overline J+2k\bigr)\le4\bigl(128Q\eps D+2k\bigr)=4\bigl(2^{-21}+2^{-17}\bigr)D\le2^{-14}D .
+\end{equation*}
+Every $E_{\gamma,e}$ is convex by \Cref{lem:error}(b), so $E_\gamma(\overline{l-x})\le2^{-14}D$.
+
+Next we compute the new scaled reduced costs $s'=\gamma(\eta-\Bs^\top P')$. \Cref{alg:price} takes only a $(1-\alpha)$ fraction of the full price change. So a small part of the old state $s$ remains, and we can count the difference between $\bar w$ and $M\bar v$ as a small change of $s$, whose effect \Cref{lem:room} controls. Grounding does not change $s'$. By \Cref{def:tests}, the change of prices in \Cref{alg:price} gives $s'=s-(1-\alpha)Q\,(M\bar v)/a$. By \Cref{def:rule}, $Q\bar w/a=s-\overline{l-x}$. Hence
+\begin{equation*}
+ s'=s-(1-\alpha)\bigl(s-\overline{l-x}\bigr)+\frac{(1-\alpha)Q}a(\bar w-M\bar v)=(1-\alpha)\,\overline{l-x}+\alpha(s+\delta),
+\end{equation*}
+where $\delta$ is the vector $(1-\alpha)Q(\bar w-M\bar v)/(\alpha a)$. By the second bound of \Cref{lem:compare}(a) and \Cref{lem:ideal}(a), its entries satisfy
+\begin{equation*}
+ \abs\delta\le\frac{64Q\eps}{\alpha a}=\frac{2^{-6}}a\le\frac{1+\pos s}{16} .
+\end{equation*}
+So \Cref{lem:room} applies to $\delta$. By convexity,
+\begin{equation*}
+ E_\gamma(s')\le(1-\alpha)E_\gamma(\overline{l-x})+\alpha E_\gamma(s+\delta)\le2^{-14}D+2^{-16}\Bigl(\frac{4D}8+2k\Bigr)\le\frac D{32} .
+\end{equation*}
+
+\emph{Precision.} The input prices are multiples of $N^{-12}$ and at most $N^{31}$ in magnitude, and $\gamma$ and all $a_e$ and $V_j$ are powers of two. The entries of $s$ have magnitude at most $\gamma(N^6+2N^{31})\le N^{40}$, and the second line of \Cref{alg:price} ensures $N^{-20}\le a_e\le1$. So $s$, $X$, $r$, and the entries of $M$ are dyadic numbers with $O(h)$ bits, and we can use the exact values of $r$. We check that $P'$ again consists of multiples of $N^{-12}$. By \Cref{lem:compare}(b), $\bar v_j$ is a multiple of $\eps/(256\up{\sqrt{2\kappa}}^2)$, and $\up{\sqrt{2\kappa}}^2<8\kappa<2^{12}h$. Moreover $Q\eps=2^{-28}$, $\gamma\le N^8$, and $V_j\le2^{17}a(\partial S_j)\le2^{18}k\le N$. All of these numbers are powers of two. So $(1-\alpha)Q\bar v_j/(\gamma V_j)$ is a multiple of a power of two that is at least $2^{-16}\cdot2^{-28}\cdot2^{-8}\cdot2^{-12}h^{-1}\cdot N^{-9}\ge N^{-12}$. The last step holds because $h\ge128$.
+
+\emph{Time.} The split graph has size $O(k)$. By \Cref{lem:cut}, finding the tests takes $O(kh^9)$ word operations and $O(h^3)$ random bits. Each vertex lies in $O(h)$ tests, so computing $r$, $V_j$, $M$, and the sum in the last step takes $O(kh)$ additions. An edge rule consists of a constant number of additions, multiplications, and divisions with positive divisors, applied to numbers with $O(h)$ bits. If we keep fractions, only one long division is needed. So $\tau=O(h)$ in \Cref{lem:compare}(b). With $L=2\kappa=O(h)$ and $1/\eps=2^{28}Q=O(h^5)$, the price calculation takes $O(DL^2h\tau/\eps)=O(Dh^9)$ word operations. The bounds on precision and time do not use the assumption $E_\gamma(s)\le D/8$. Indeed, \Cref{lem:rule} holds without it, so the edge rules are always row rules, and \Cref{lem:cut} and \Cref{lem:compare}(b) apply to every input that satisfies the size conditions of \Cref{lem:price}.
+\end{proof}

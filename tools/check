@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Build the library and check it: the root file imports every file, no forbidden words appear, every
+# declaration uses only Lean's three standard axioms, and the challenge is up to date and has the
+# library's definitions. Prints CHECK PASSED at the end.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+L=MinCostFlowRandomizedNearLinear
+python3 tools/gen_root.py --check
+if grep -rn -E '\b(sorry|native_decide|ofReduceBool|implemented_by|extern|admit)\b|^\s*axiom ' \
+    $L Checks --include='*.lean' --exclude=Challenge.lean; then
+  echo "CHECK FAILED: forbidden word above"; exit 1
+fi
+lake build
+python3 tools/gen_challenge.py --check
+lake env lean --run tools/check_challenge.lean
+echo "CHECK PASSED"

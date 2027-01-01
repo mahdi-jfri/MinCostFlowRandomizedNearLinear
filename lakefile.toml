@@ -1,0 +1,30 @@
+name = "MinCostFlowRandomizedNearLinear"
+defaultTargets = ["MinCostFlowRandomizedNearLinear", "Checks"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+# As in Mathlib and PaperLib.
+maxSynthPendingDepth = 3
+
+# Four modules of PaperLib, the library of formal-papers, copied unchanged into `vendor/PaperLib`
+# (see vendor/README.md). Its lakefile brings Mathlib (fc4f59e), TauCeti (d91980b), cslib (22b3963) and
+# cslib-frontier (3edaa3e), all on Lean v4.36.0. cslib-frontier has the word RAM of the statement,
+# `Cslib.WordRAM`.
+[[require]]
+name = "PaperLib"
+path = "vendor/PaperLib"
+
+# The library. The root `MinCostFlowRandomizedNearLinear.lean` imports every file except those of
+# `MinCostFlowRandomizedNearLinear/Comparator/`. `Challenge.lean` there states the theorem with
+# `sorry`. It imports only Mathlib and has its own copies of every other definition, so it cannot be
+# imported together with the library. `Solution.lean` proves the theorem.
+[[lean_lib]]
+name = "MinCostFlowRandomizedNearLinear"
+globs = ["MinCostFlowRandomizedNearLinear", "MinCostFlowRandomizedNearLinear.Comparator.+"]
+
+# Examples for the definitions of the statement, and a check of the axioms that the library uses.
+[[lean_lib]]
+name = "Checks"
+globs = ["Checks.+"]

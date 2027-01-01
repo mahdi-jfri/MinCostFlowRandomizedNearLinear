@@ -1,0 +1,22 @@
+% !TEX root = ../main.tex
+\section{Preliminaries}\label{sec:prelim}
+
+This section fixes the notation, the conventions for graphs, and the model of computation.
+
+\subsection{Numbers and vectors}\label{sec:numbers}
+
+For a real number $x$ we write $\pos{x}=\max(0,x)$. For $x>0$ we write $\up{x}$ for the least power of two that is at least $x$, and we set $\up{0}=0$. Powers of two may have negative exponents. A \emph{dyadic} number is an integer times a power of two. For a power of two $\Delta$, the \emph{grid} $\Delta$ is the set of integer multiples of $\Delta$. A \emph{power of four} is $4^j$ for an integer $j$.
+
+Vectors are column vectors. Products, quotients, squares, absolute values, positive parts, and inequalities of vectors are entrywise, unless a transpose or a matrix symbol appears. For example, $x^\top y$ is an inner product and $xy$ is a vector. We write $\one$ for the all-ones vector and $\ind S$ for the indicator vector of a set $S$. For a vector $x$ indexed by a set containing $S$ we write $x(S)=\sum_{v\in S}x_v$. The norms $\norm{x}_1$, $\norm{x}_2$, and $\norm{x}_\infty$ are the usual ones. In running times $\log x$ means $\log_2\max(2,x)$. In all other places the base of the logarithm is written, and $\ln$ is the natural logarithm.
+
+\subsection{Graphs, net inflows, and prices}\label{sec:graphs}
+
+A directed multigraph may have parallel arcs and loops. An arc from its \emph{tail} $v$ to its \emph{head} $w$ is written $vw$. The \emph{incidence matrix} has one row per vertex and one column per arc. The column of an arc $vw$ with $v\ne w$ has entry $+1$ at the head $w$, entry $-1$ at the tail $v$, and zeros elsewhere. The column of a loop is zero. If $B$ is the incidence matrix and $f$ is a vector of amounts on the arcs, then $(Bf)_v$ is the \emph{net inflow} at $v$, and $(Bf)(S)$ is the net inflow into a vertex set $S$. If $P$ is a vector of \emph{prices} on the vertices, then $(B^\top P)_e=P_w-P_v$ for an arc $e=vw$. Adding a constant to all prices does not change $B^\top P$. To \emph{ground} prices at a vertex $r$ means to subtract $P_r$ from every price.
+
+For a vertex set $S$, the \emph{boundary} $\partial S$ is the set of edges with exactly one end in $S$. We use it for undirected graphs and also for directed graphs, where directions are ignored. In a directed graph, $\partial^+S$ is the set of arcs with tail in $S$ and head outside $S$. If $w$ is a vector of edge weights, then $w(\partial S)$ is the total weight of the boundary. The \emph{size} of a graph is its number of vertices plus its number of edges.
+
+\subsection{Model of computation}\label{sec:model}
+
+We use a sequential word RAM. Its words are long enough for an address and for each input number, up to a constant factor, as stated in \Cref{thm:main}. Additions, comparisons, shifts, and reads and writes of a word take constant time. Numbers that need several words are charged for every word. A random bit is uniform on $\{0,1\}$ and costs one unit.
+
+Our numbers will have $O(h)$ bits for a parameter $h$, and words will have $\Omega(h)$ bits. Then a sum, comparison, or shift takes $O(1)$ word operations. Multiplication and long division by the schoolbook method use $O(h)$ shifts and additions, so they take $O(h)$ word operations. Multiplying by a power of two is a shift and takes $O(1)$ word operations. We use these facts in every running-time bound. For heaps and balanced search trees we use the standard bounds~\cite[Chapters~6 and~13]{CLRS2022}: an operation on a structure with $q$ keys takes $O(\log q)$ comparisons and pointer changes.
